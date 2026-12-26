@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -55,14 +56,19 @@
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
-      body > #app { display: none !important; }
-      #proofModal {
+      body.printing-proof > #app { display: none !important; }
+      body.printing-proof #proofModal {
         display: block !important;
         position: static !important;
         background: #fff !important;
         padding: 0 !important;
         overflow: visible !important;
       }
+      body.printing-rekap #proofModal { display: none !important; }
+      body.printing-rekap main { padding: 0 !important; }
+      body.printing-rekap .overflow-x-auto { overflow: visible !important; }
+      body.printing-rekap table { font-size: 9px !important; width: 100% !important; }
+      body.printing-rekap th, body.printing-rekap td { padding: 4px 5px !important; }
       .print-sheet {
         box-shadow: none !important;
         border: none !important;
@@ -900,7 +906,11 @@
 
       const printBtn = document.getElementById('printRekapPdfBtn');
       if (printBtn) {
-        printBtn.addEventListener('click', () => window.print());
+        printBtn.addEventListener('click', () => {
+          document.body.classList.add('printing-rekap');
+          window.print();
+          setTimeout(() => document.body.classList.remove('printing-rekap'), 500);
+        });
       }
     }
     function renderRefundView() {
@@ -1621,7 +1631,11 @@
     document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
     document.getElementById('exportCsvBtn').addEventListener('click', exportCsvForCurrentMenu);
     document.getElementById('printCurrentBtn').addEventListener('click', () => window.print());
-    document.getElementById('printProofBtn').addEventListener('click', () => window.print());
+    document.getElementById('printProofBtn').addEventListener('click', () => {
+      document.body.classList.add('printing-proof');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-proof'), 500);
+    });
     document.getElementById('closeProofBtn').addEventListener('click', closeProofModal);
     document.getElementById('closeLoginBtn').addEventListener('click', closeLoginModal);
 
@@ -1698,3 +1712,5 @@
     initFirestore();
   </script>
 </body>
+</html>
+```
