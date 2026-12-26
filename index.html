@@ -880,7 +880,7 @@
       });
       const searchInput = document.getElementById('rekapSearchInput');
       searchInput.addEventListener('input', (e) => {
-        rekapSearch = e.target.value;
+        rekapSearch = e.target.value; rekapVisibleLimit = REKAP_PAGE_SIZE;
         renderRekapView(menu);
         const next = document.getElementById('rekapSearchInput');
         if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
@@ -1223,7 +1223,10 @@
         ? list.filter((h) => `${h.id} ${h.fromPerson} ${h.toPerson} ${h.origin} ${h.note}`.toLowerCase().includes(historySearch.toLowerCase()))
         : list;
 
-      return `
+      
+        const visibleHist = filtered.slice(0, historyVisibleLimit);
+        const remainingHist = Math.max(0, filtered.length - visibleHist.length);
+        return `
         <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
@@ -1242,7 +1245,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
-                ${filtered.length ? filtered.map((h) => `
+                ${visibleHist.length ? visibleHist.map((h) => `
                   <tr>
                     <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(h.id)}</td>
                     <td class="px-3 py-2.5 text-slate-600">${escapeHtml(h.date)}</td>
@@ -1255,11 +1258,26 @@
               </tbody>
             </table>
           </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600">
+            <span>Menampilkan ${visibleHist.length} dari ${filtered.length} riwayat</span>
+            ${remainingHist > 0 ? `
+              <button id="loadMoreHistoryBtn" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 font-semibold text-emerald-900 hover:bg-emerald-100">
+                Lihat Selanjutnya (${remainingHist} lagi)
+              </button>
+            ` : ''}
+          </div>
         </div>
       `;
     }
 
-    function bindHistoryButtons() {
+    function bindHistoryButtons()  {
+      const loadMoreHistBtn = document.getElementById('loadMoreHistoryBtn');
+      if (loadMoreHistBtn) {
+        loadMoreHistBtn.addEventListener('click', () => {
+          historyVisibleLimit += HISTORY_PAGE_SIZE;
+          renderView();
+        });
+      }
       document.querySelectorAll('.view-proof-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const tx = state.history.find((h) => h.id === btn.dataset.tx);
