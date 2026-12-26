@@ -1050,12 +1050,14 @@
     }
     function renderRefundView() {
       const container = document.getElementById('viewContainer');
-      const refundHistory = state.history.filter((h) => h.type === 'refund');
+      const refundHistory = state.history
+        .filter((h) => h.type === 'refund')
+        .sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')) || String(b.date || '').localeCompare(String(a.date || '')));
       const brands = ['', 'Medicon', 'Aesculap', 'Astra Surgical', 'Tuttnauer', 'Elma', 'Krisbow', 'Lainnya'];
       const units = ['SET', 'UNIT', 'PCS', 'BOX', 'PACK'];
 
       container.innerHTML = `
-        <form id="refundForm" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+        <form id="refundForm" class="no-print rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div class="border-b border-slate-100 pb-3">
             <h3 class="text-base font-bold text-slate-900">Form Pengeluaran / Refund Barang Rusak Berat (RB)</h3>
           </div>
@@ -1106,9 +1108,7 @@
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Merk / Tipe</label>
-              <select name="merk" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
-                ${brands.map((b) => `<option value="${b}">${b || '-- Pilih Merk / Tipe --'}</option>`).join('')}
-              </select>
+              <input type="text" name="merk" placeholder="Ketik merk / tipe manual" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana (Opsional)</label>
@@ -1146,7 +1146,45 @@
               <span>Cetak / Print PDF</span>
             </button>
           </div>
-          <div id="refundHistoryMount">${renderHistoryCard('Daftar Riwayat Refund RB', refundHistory)}</div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-left font-semibold text-slate-700">
+                <tr>
+                  <th class="px-2.5 py-2">No. Bukti</th>
+                  <th class="px-2.5 py-2">Tanggal</th>
+                  <th class="px-2.5 py-2">Menyerahkan → Penerima</th>
+                  <th class="px-2.5 py-2">Nama Alat</th>
+                  <th class="px-2.5 py-2">Merk / Tipe</th>
+                  <th class="px-2.5 py-2 text-right">Qty</th>
+                  <th class="px-2.5 py-2">Satuan</th>
+                  <th class="px-2.5 py-2">Sumber Dana</th>
+                  <th class="px-2.5 py-2">Alasan / Catatan</th>
+                  <th class="no-print px-2.5 py-2 text-right">Bukti</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${refundHistory.length ? refundHistory.map((h) => {
+                  const first = (h.items && h.items[0]) || {};
+                  const itemNames = (h.items || []).map((it) => escapeHtml(it.name)).join(', ') || '-';
+                  const totalQty = (h.items || []).reduce((a, b) => a + Number(b.qty || 0), 0);
+                  return `
+                    <tr>
+                      <td class="px-2.5 py-2 font-semibold text-slate-900">${escapeHtml(h.id)}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(h.date)}</td>
+                      <td class="px-2.5 py-2 text-slate-700">${escapeHtml(h.fromPerson)} → ${escapeHtml(h.toPerson)}</td>
+                      <td class="px-2.5 py-2 font-medium text-slate-900">${itemNames}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(first.merk || '-')}</td>
+                      <td class="px-2.5 py-2 text-right font-bold">${totalQty}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(first.unit || '-')}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(first.source || '-')}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(h.note || '-')}</td>
+                      <td class="no-print px-2.5 py-2 text-right"><button type="button" data-tx="${escapeHtml(h.id)}" class="view-proof-btn rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50">Bukti</button></td>
+                    </tr>
+                  `;
+                }).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500">Belum ada riwayat refund.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
           <div class="rekap-print-sig hidden grid-cols-2 gap-8 pt-8 text-center text-xs text-slate-800">
             <div>
               <p class="font-medium">Yang mengetahui,</p>
@@ -1473,7 +1511,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 class="text-sm font-bold text-slate-900">${escapeHtml(title)}</h3>
-            <input id="historySearchInput" type="search" value="${escapeHtml(historySearch)}" placeholder="Cari no. transaksi, pihak, catatan..." class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
+            <input class="no-print w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" id="historySearchInput" type="search" value="${escapeHtml(historySearch)}" placeholder="Cari no. transaksi, pihak, catatan..." class="w-full sm:w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-xs" />
           </div>
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-xs">
@@ -1544,7 +1582,7 @@
       document.getElementById('proofFromName').textContent = tx.fromPerson || '-';
       document.getElementById('proofToName').textContent = tx.toPerson || '-';
       document.getElementById('proofBody').innerHTML = `
-        <div class="overflow-x-auto rounded-lg border border-slate-300">
+        <div class="rounded-lg border border-slate-300 overflow-x-auto">
           <table class="min-w-full divide-y divide-slate-300">
             <thead class="bg-slate-100 text-left font-semibold text-slate-800">
               <tr>
