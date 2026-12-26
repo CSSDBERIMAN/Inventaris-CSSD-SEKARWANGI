@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -50,7 +49,22 @@
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
-      .print-sheet { box-shadow: none !important; border: none !important; padding: 0 !important; }
+      body > #app { display: none !important; }
+      #proofModal {
+        display: block !important;
+        position: static !important;
+        background: #fff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -88,7 +102,7 @@
             <i data-lucide="x" class="h-4 w-4"></i>
           </button>
         </div>
-        <div id="cloudStatusPill" class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+        <div id="cloudStatusPill" class="hidden">
           <span class="h-2 w-2 rounded-full bg-amber-500"></span>
           <span>Menghubungkan Firestore...</span>
         </div>
@@ -220,7 +234,8 @@
       doc,
       getDocs,
       setDoc,
-      deleteDoc
+      deleteDoc,
+      onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
     const FIREBASE_CONFIG = {
@@ -316,6 +331,27 @@
         const app = initializeApp(FIREBASE_CONFIG);
         db = getFirestore(app);
         await syncFromFirestore(true);
+        onSnapshot(collection(db, 'pendingQueue'), (snap) => {
+          state.pendingQueue = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+          saveLocalState();
+          renderAll();
+        });
+        onSnapshot(collection(db, 'rekap'), (snap) => {
+          if (snap.docs.length > 0) {
+            state.rekap = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            saveLocalState();
+            renderAll();
+          }
+        });
+        onSnapshot(collection(db, 'history'), (snap) => {
+          state.history = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+          saveLocalState();
+          renderAll();
+        });
       } catch (e) {
         setCloudPill(false, 'Mode Lokal (Fallback)');
       }
@@ -1167,20 +1203,21 @@
         state.pendingQueue.unshift(item);
         await persistPendingItem(item, false);
 
+        e.target.reset();
+        itemsList.innerHTML = portalItemRowHtml(defaultUnit, 0);
+        bindPortalRemove();
+        const dtInput = e.target.querySelector('[name="datetime"]');
+        if (dtInput) dtInput.value = dtLocal;
+
         const receipt = document.getElementById('portalReceiptBox');
         if (receipt) {
           receipt.classList.remove('hidden');
           receipt.innerHTML = `
             <div class="font-bold">Kiriman Terkirim ke Antrean ${escapeHtml(CAT_LABELS[lockedCat])}</div>
             <div>Kode Tiket: <span class="font-semibold">${escapeHtml(item.id)}</span> • Waktu: ${escapeHtml(dtVal.replace('T', ' '))} • ${rows.length} item</div>
-            <button id="portalSendAgainBtn" type="button" class="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-1 font-semibold text-emerald-900 hover:bg-emerald-100">Kirim Lagi</button>
           `;
-          document.getElementById('portalSendAgainBtn').addEventListener('click', () => {
-            e.target.reset();
-            receipt.classList.add('hidden');
-          });
         }
-        showToast(`Kiriman ${item.id} masuk antrean Firestore.`);
+        showToast(`Kiriman ${item.id} masuk antrean ${CAT_LABELS[lockedCat]}.`);
       });
     }
 
@@ -1423,7 +1460,9 @@
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                       ${zMenus.map((m, idx) => `
                         <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[(m.num - 1) % tileColors.length]}">
-                          <span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-slate-900">${m.num}</span>
+                          ${m.kind === 'receive' && state.pendingQueue.filter((q) => q.cat === m.cat).length > 0
+                    ? `<span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">${state.pendingQueue.filter((q) => q.cat === m.cat).length}</span>`
+                    : ''}
                           <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(m.group)}</div>
                           <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(m.title)}</div>
                         </button>
@@ -1601,5 +1640,3 @@
     initFirestore();
   </script>
 </body>
-</html>
-```
