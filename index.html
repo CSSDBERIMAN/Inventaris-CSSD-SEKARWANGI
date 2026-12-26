@@ -279,6 +279,7 @@
     let historySearch = '';
     let portalActiveCat = 'instrumen';
     let dedicatedPortalMode = false;
+    let menuHubMode = true;
 
     function loadLocalState() {
       try {
@@ -1349,7 +1350,10 @@
       }
 
       const vc = document.getElementById('viewContainer');
-      if (!dedicatedPortalMode && state.auth.loggedIn) {
+      const oldBanner = document.getElementById('berimanHeaderCard');
+      if (oldBanner) oldBanner.remove();
+
+      if (!dedicatedPortalMode && state.auth.loggedIn && menuHubMode) {
         const now = new Date();
         const tgl = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         const jam = now.toTimeString().slice(0, 8) + ' WIB';
@@ -1358,10 +1362,9 @@
           'bg-sky-50/70', 'bg-teal-50/70', 'bg-indigo-50/70',
           'bg-orange-50/70', 'bg-lime-50/70'
         ];
-        vc.insertAdjacentHTML('beforebegin', '');
-        const bannerHtml = `
-          <div id="berimanHeaderCard" class="no-print beriman-card p-4 sm:p-5 space-y-3 mb-5">
-            <div class="rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-emerald-50 px-4 py-3 text-center">
+        vc.innerHTML = `
+          <div id="berimanHeaderCard" class="no-print beriman-card p-4 sm:p-6 space-y-4">
+            <div class="rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-emerald-50 px-4 py-3.5 text-center">
               <p class="text-[11px] font-semibold tracking-wider text-emerald-700">APLIKASI INTERNAL CSSD</p>
               <h3 class="text-base sm:text-lg font-extrabold text-emerald-950">CSSD SEKARWANGI BERIMAN</h3>
               <p class="text-[11px] font-medium text-emerald-800">BERSIH • STERIL • AMAN</p>
@@ -1375,7 +1378,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               ${MENUS.map((m, idx) => `
-                <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[idx % tileColors.length]} ${state.activeMenu === m.id ? 'ring-2 ring-emerald-700' : ''}">
+                <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[idx % tileColors.length]}">
                   <span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-slate-900">${m.num}</span>
                   <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(m.group)}</div>
                   <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(m.title)}</div>
@@ -1384,19 +1387,32 @@
             </div>
           </div>
         `;
-        const oldBanner = document.getElementById('berimanHeaderCard');
-        if (oldBanner) oldBanner.remove();
-        vc.insertAdjacentHTML('beforebegin', bannerHtml);
         document.querySelectorAll('.beriman-tile').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeMenu = btn.dataset.tile;
+            menuHubMode = false;
             saveLocalState();
             renderAll();
           });
         });
-      } else {
-        const oldBanner = document.getElementById('berimanHeaderCard');
-        if (oldBanner) oldBanner.remove();
+        lucide.createIcons();
+        return;
+      }
+
+      if (!dedicatedPortalMode && state.auth.loggedIn && !menuHubMode) {
+        vc.insertAdjacentHTML('beforebegin', `
+          <div id="berimanHeaderCard" class="no-print mb-4 flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs">
+            <span class="font-semibold text-slate-800">Menu ${menu.num} • ${escapeHtml(menu.title)}</span>
+            <button id="backToMenuHubBtn" type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-100">Kembali ke Daftar Menu</button>
+          </div>
+        `);
+        const backBtn = document.getElementById('backToMenuHubBtn');
+        if (backBtn) {
+          backBtn.addEventListener('click', () => {
+            menuHubMode = true;
+            renderAll();
+          });
+        }
       }
 
       if (menu.kind === 'portal') renderPortalView();
@@ -1415,16 +1431,25 @@
       const mobileHeader = document.querySelector('header');
       const exportBtn = document.getElementById('exportCsvBtn');
       const printBtn = document.getElementById('printCurrentBtn');
+      const summaryStrip = document.getElementById('summaryStrip');
+      const mainHeader = document.querySelector('main > div.no-print');
       const badge = document.getElementById('viewBadge');
       if (dedicatedPortalMode) {
         if (sidebar) sidebar.classList.add('hidden');
         if (mobileHeader) mobileHeader.classList.add('hidden');
-        if (exportBtn) exportBtn.classList.add('hidden');
-        if (printBtn) printBtn.classList.add('hidden');
+        if (mainHeader) mainHeader.classList.add('hidden');
+        if (summaryStrip) summaryStrip.classList.add('hidden');
         if (badge) badge.textContent = `Portal Penyerah • ${CAT_LABELS[portalActiveCat] || ''}`;
+      } else if (state.auth.loggedIn && menuHubMode) {
+        if (mainHeader) mainHeader.classList.add('hidden');
+        if (summaryStrip) summaryStrip.classList.add('hidden');
+        if (sidebar) sidebar.classList.remove('hidden');
+        if (mobileHeader) mobileHeader.classList.remove('hidden');
       } else {
         if (sidebar) sidebar.classList.remove('hidden');
         if (mobileHeader) mobileHeader.classList.remove('hidden');
+        if (mainHeader) mainHeader.classList.remove('hidden');
+        if (summaryStrip) summaryStrip.classList.remove('hidden');
         if (exportBtn) exportBtn.classList.remove('hidden');
         if (printBtn) printBtn.classList.remove('hidden');
       }
