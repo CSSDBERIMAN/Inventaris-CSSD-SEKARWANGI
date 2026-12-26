@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -39,7 +40,7 @@
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white font-bold text-sm">CS</div>
         <div class="min-w-0">
           <div class="truncate text-sm font-semibold text-slate-900">CSSD Sekarwangi</div>
-          <div class="truncate text-xs text-slate-500">Inventaris &amp; Operan</div>
+          <div id="mobileAuthStatus" class="truncate text-xs text-slate-500">Portal &amp; Inventaris</div>
         </div>
       </div>
       <button id="mobileMenuBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
@@ -58,7 +59,7 @@
             </div>
             <div class="min-w-0">
               <h1 class="truncate text-sm font-bold text-slate-900">CSSD Sekarwangi</h1>
-              <p class="truncate text-xs text-slate-500">RSUD Sekarwangi • 7 Menu</p>
+              <p id="sidebarAuthLabel" class="truncate text-xs text-slate-500">RSUD Sekarwangi • 8 Menu</p>
             </div>
           </div>
           <button id="closeSidebarBtn" type="button" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Tutup menu">
@@ -70,6 +71,10 @@
       <nav id="navList" class="flex-1 overflow-y-auto p-3 space-y-4 text-sm"></nav>
 
       <div class="border-t border-slate-200 p-3 space-y-2">
+        <button id="authActionBtn" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800">
+          <i data-lucide="lock" class="h-3.5 w-3.5"></i>
+          <span id="authActionText">Login Petugas CSSD</span>
+        </button>
         <button id="exportJsonBtn" type="button" class="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
           <i data-lucide="download" class="h-3.5 w-3.5"></i>
           <span>Backup JSON</span>
@@ -112,6 +117,33 @@
     </main>
   </div>
 
+  <!-- Login Modal -->
+  <div id="loginModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-teal-700">Akses Terbatas • Menu 1–7</p>
+          <h3 class="text-lg font-bold text-slate-900">Login Pelaksana CSSD</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Pengaman UI awal di GitHub Pages (bukan enkripsi server). Kode demo: <span class="font-semibold text-slate-700">CSSD123</span></p>
+        </div>
+        <button id="closeLoginBtn" type="button" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50">Tutup</button>
+      </div>
+      <form id="loginForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Nama / ID Petugas</label>
+          <input type="text" name="user" required placeholder="Contoh: PJ Instrumen CSSD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Kode Akses / PIN Demo</label>
+          <input type="password" name="pin" required placeholder="CSSD123" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800">
+          Masuk ke Menu Utama
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Bukti Operan / Refund Modal -->
   <div id="proofModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
     <div class="print-sheet w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl space-y-5">
@@ -152,18 +184,19 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'cssd_sekarwangi_v1';
+      const STORAGE_KEY = 'cssd_sekarwangi_v2';
+      const DEMO_PIN = 'CSSD123';
       const SOURCES = ['APBD', 'BANPROP', 'DAK', 'HIBAH', 'OPRS'];
-      const CONDITIONS = ['B', 'RR', 'RB'];
 
       const MENUS = [
-        { id: 'terima_alkes', group: 'Penerimaan', num: 1, title: 'Penerimaan Alkes + Riwayat', short: 'Penerimaan Alkes', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT' },
-        { id: 'terima_instrumen', group: 'Penerimaan', num: 2, title: 'Penerimaan Instrumen + Riwayat', short: 'Penerimaan Instrumen', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET' },
-        { id: 'terima_rt', group: 'Penerimaan', num: 3, title: 'Penerimaan Alat Rumah Tangga + Riwayat', short: 'Penerimaan Rumah Tangga', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT' },
-        { id: 'rekap_alkes', group: 'Rekap', num: 4, title: 'Rekap Daftar Inventaris Alkes', short: 'Rekap Alkes', cat: 'alkes', kind: 'rekap' },
-        { id: 'rekap_instrumen', group: 'Rekap', num: 5, title: 'Rekap Daftar Inventaris Instrumen', short: 'Rekap Instrumen', cat: 'instrumen', kind: 'rekap' },
-        { id: 'rekap_rt', group: 'Rekap', num: 6, title: 'Rekap Daftar Alat Rumah Tangga', short: 'Rekap Rumah Tangga', cat: 'rumah_tangga', kind: 'rekap' },
-        { id: 'refund_rb', group: 'Pengeluaran', num: 7, title: 'Refund Barang Rusak Berat (RB) + Riwayat', short: 'Refund Barang RB', cat: 'all', kind: 'refund' }
+        { id: 'terima_alkes', group: 'Penerimaan', num: 1, title: 'Penerimaan Alkes + Riwayat', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+        { id: 'terima_instrumen', group: 'Penerimaan', num: 2, title: 'Penerimaan Instrumen + Riwayat', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET', protected: true },
+        { id: 'terima_rt', group: 'Penerimaan', num: 3, title: 'Penerimaan Alat Rumah Tangga + Riwayat', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+        { id: 'rekap_alkes', group: 'Rekap', num: 4, title: 'Rekap Daftar Inventaris Alkes', cat: 'alkes', kind: 'rekap', protected: true },
+        { id: 'rekap_instrumen', group: 'Rekap', num: 5, title: 'Rekap Daftar Inventaris Instrumen', cat: 'instrumen', kind: 'rekap', protected: true },
+        { id: 'rekap_rt', group: 'Rekap', num: 6, title: 'Rekap Daftar Alat Rumah Tangga', cat: 'rumah_tangga', kind: 'rekap', protected: true },
+        { id: 'refund_rb', group: 'Pengeluaran', num: 7, title: 'Refund Barang Rusak Berat (RB) + Riwayat', cat: 'all', kind: 'refund', protected: true },
+        { id: 'portal_barcode', group: 'Portal Penyerah', num: 8, title: 'Portal Barcode / QR Penerimaan', cat: 'all', kind: 'portal', protected: false }
       ];
 
       const CAT_LABELS = {
@@ -173,7 +206,8 @@
       };
 
       const SEED_STATE = {
-        activeMenu: 'terima_instrumen',
+        auth: { loggedIn: false, user: '' },
+        activeMenu: 'portal_barcode',
         rekap: [
           { id: 'RK-1', cat: 'instrumen', name: 'BEDAH UMUM', merk: 'Medicon', qty: 4, unit: 'SET', source: 'APBD', year: '2020', cond: 'B', note: 'Set utama CSSD', updatedAt: '2026-12-20' },
           { id: 'RK-2', cat: 'instrumen', name: 'BEDAH ANAK', merk: 'Medicon', qty: 10, unit: 'SET', source: 'APBD', year: '2020', cond: 'B', note: '', updatedAt: '2026-12-20' },
@@ -183,6 +217,18 @@
           { id: 'RK-6', cat: 'alkes', name: 'Steam Sterilizer 300L', merk: 'Tuttnauer', qty: 2, unit: 'UNIT', source: 'DAK', year: '2022', cond: 'B', note: 'Ruang Dekontaminasi', updatedAt: '2026-12-23' },
           { id: 'RK-7', cat: 'alkes', name: 'Ultrasonic Cleaner', merk: 'Elma', qty: 1, unit: 'UNIT', source: 'OPRS', year: '2021', cond: 'RR', note: 'Perlu cek transducer', updatedAt: '2026-12-23' },
           { id: 'RK-8', cat: 'rumah_tangga', name: 'Troli Distribusi Stainless', merk: 'Krisbow', qty: 3, unit: 'UNIT', source: 'BANPROP', year: '2022', cond: 'B', note: '', updatedAt: '2026-12-24' }
+        ],
+        pendingQueue: [
+          {
+            id: 'Q-20261226-001',
+            cat: 'instrumen',
+            date: '2026-12-26',
+            origin: 'IBS / Kamar Operasi',
+            fromPerson: 'Perawat IBS',
+            refDoc: 'OP-IBS-88',
+            note: 'Titipan operan via QR',
+            items: [{ name: 'BEDAH MINOR', merk: 'Medicon', qty: 1, unit: 'SET', source: 'APBD', year: '2020', cond: 'B', note: 'Dari IBS' }]
+          }
         ],
         history: [
           {
@@ -223,17 +269,20 @@
       let rekapSearch = '';
       let rekapCondFilter = 'ALL';
       let historySearch = '';
+      let portalActiveCat = 'instrumen';
 
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return structuredClone(SEED_STATE);
           const parsed = JSON.parse(raw);
-          if (!Array.isArray(parsed.rekap) || !Array.isArray(parsed.history)) {
-            return structuredClone(SEED_STATE);
-          }
-          parsed.activeMenu = parsed.activeMenu || 'terima_instrumen';
-          return parsed;
+          return {
+            auth: parsed.auth || { loggedIn: false, user: '' },
+            activeMenu: parsed.activeMenu || 'portal_barcode',
+            rekap: Array.isArray(parsed.rekap) ? parsed.rekap : structuredClone(SEED_STATE.rekap),
+            pendingQueue: Array.isArray(parsed.pendingQueue) ? parsed.pendingQueue : [],
+            history: Array.isArray(parsed.history) ? parsed.history : structuredClone(SEED_STATE.history)
+          };
         } catch (e) {
           return structuredClone(SEED_STATE);
         }
@@ -242,9 +291,7 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (e) {
-          // ignore storage quota errors
-        }
+        } catch (e) {}
       }
 
       function showToast(msg) {
@@ -277,15 +324,107 @@
         return `${prefix}-${tag}-${d}-${rand}`;
       }
 
+      function baseUrl() {
+        return `${window.location.origin}${window.location.pathname}`;
+      }
+
+      function portalUrl(cat) {
+        return `${baseUrl()}?portal=${encodeURIComponent(cat)}`;
+      }
+
+      // Deterministic lightweight QR-like visual matrix (no external API call needed)
+      function qrMatrixSvg(seedText) {
+        let hash = 2166136261;
+        for (let i = 0; i < seedText.length; i++) {
+          hash ^= seedText.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const size = 15;
+        const rects = [];
+        const isFinder = (r, c) =>
+          (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            let on = false;
+            if (isFinder(r, c)) {
+              const lr = r < 3 ? r : r - (size - 3);
+              const lc = c < 3 ? c : c - (size - 3);
+              on = lr === 0 || lr === 2 || lc === 0 || lc === 2 || (lr === 1 && lc === 1);
+            } else {
+              const v = Math.imul(hash ^ (r * 73 + c * 197), 2654435761) >>> 0;
+              on = (v % 3) === 0;
+            }
+            if (on) rects.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`);
+          }
+        }
+        return `<svg viewBox="0 0 ${size} ${size}" class="h-28 w-28 rounded-lg border border-slate-200 bg-white p-1.5" shape-rendering="crispEdges" aria-label="Kode QR">${rects.join('')}</svg>`;
+      }
+
       function condBadge(cond) {
         if (cond === 'B') return '<span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">B</span>';
         if (cond === 'RR') return '<span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 border border-amber-200">RR</span>';
         return '<span class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 border border-rose-200">RB</span>';
       }
 
+      function openLoginModal() {
+        const m = document.getElementById('loginModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeLoginModal() {
+        const m = document.getElementById('loginModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function applyReceiveToRekap(cat, date, rows) {
+        rows.forEach((it) => {
+          const existing = state.rekap.find((r) =>
+            r.cat === cat &&
+            r.name.toUpperCase() === it.name.toUpperCase() &&
+            (r.merk || '').toLowerCase() === (it.merk || '').toLowerCase() &&
+            r.source === it.source &&
+            (r.year || '') === (it.year || '') &&
+            r.cond === it.cond &&
+            (r.note || '').toLowerCase() === (it.note || '').toLowerCase()
+          );
+          if (existing) {
+            existing.qty = Number(existing.qty) + Number(it.qty);
+            existing.updatedAt = date;
+          } else {
+            state.rekap.push({
+              id: 'RK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+              cat,
+              name: it.name.toUpperCase(),
+              merk: it.merk || '',
+              qty: Number(it.qty),
+              unit: (it.unit || 'UNIT').toUpperCase(),
+              source: it.source || 'APBD',
+              year: it.year || '',
+              cond: it.cond || 'B',
+              note: it.note || '',
+              updatedAt: date
+            });
+          }
+        });
+      }
+
+      function renderAuthChrome() {
+        const logged = !!state.auth.loggedIn;
+        document.getElementById('sidebarAuthLabel').textContent = logged
+          ? `Login: ${state.auth.user || 'Petugas CSSD'}`
+          : 'Terkunci (Menu 1–7) • Portal Terbuka';
+        document.getElementById('mobileAuthStatus').textContent = logged
+          ? `Login: ${state.auth.user || 'CSSD'}`
+          : 'Belum login (Menu 1–7 terkunci)';
+        document.getElementById('authActionText').textContent = logged ? 'Logout Petugas' : 'Login Petugas CSSD';
+      }
+
       function renderSidebar() {
         const nav = document.getElementById('navList');
-        const groups = ['Penerimaan', 'Rekap', 'Pengeluaran'];
+        const groups = ['Penerimaan', 'Rekap', 'Pengeluaran', 'Portal Penyerah'];
         nav.innerHTML = groups.map((g) => {
           const items = MENUS.filter((m) => m.group === g);
           return `
@@ -294,16 +433,18 @@
               <div class="space-y-1">
                 ${items.map((m) => {
                   const active = state.activeMenu === m.id;
+                  const locked = m.protected && !state.auth.loggedIn;
                   return `
-                    <button type="button" data-menu="${m.id}" class="menu-btn flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
-                      active
-                        ? 'bg-teal-700 text-white shadow-sm'
-                        : 'text-slate-700 hover:bg-slate-100'
+                    <button type="button" data-menu="${m.id}" class="menu-btn flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                      active ? 'bg-teal-700 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'
                     }">
-                      <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                        active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-                      }">${m.num}</span>
-                      <span class="truncate">${escapeHtml(m.title)}</span>
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                          active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                        }">${m.num}</span>
+                        <span class="truncate">${escapeHtml(m.title)}</span>
+                      </span>
+                      ${locked ? '<i data-lucide="lock" class="h-3.5 w-3.5 shrink-0 opacity-70"></i>' : ''}
                     </button>
                   `;
                 }).join('')}
@@ -314,6 +455,13 @@
 
         nav.querySelectorAll('.menu-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
+            const targetMenu = MENUS.find((m) => m.id === btn.dataset.menu);
+            if (targetMenu && targetMenu.protected && !state.auth.loggedIn) {
+              closeMobileSidebar();
+              openLoginModal();
+              showToast('Silakan login petugas CSSD untuk membuka Menu 1–7.');
+              return;
+            }
             state.activeMenu = btn.dataset.menu;
             rekapSearch = '';
             rekapCondFilter = 'ALL';
@@ -339,19 +487,12 @@
         const strip = document.getElementById('summaryStrip');
         const scopedRekap = menu.cat === 'all' ? state.rekap : state.rekap.filter((r) => r.cat === menu.cat);
         const sumCond = (c) => scopedRekap.filter((r) => r.cond === c).reduce((a, b) => a + Number(b.qty || 0), 0);
-        const txCount = menu.kind === 'refund'
-          ? state.history.filter((h) => h.type === 'refund').length
-          : menu.cat === 'all'
-            ? state.history.length
-            : state.history.filter((h) => h.cat === menu.cat).length;
-
         const cards = [
-          { label: 'Baris Rekap', value: scopedRekap.length, tone: 'text-slate-900' },
-          { label: 'Kondisi Baik (B)', value: sumCond('B'), tone: 'text-emerald-700' },
-          { label: 'Rusak Ringan (RR)', value: sumCond('RR'), tone: 'text-amber-700' },
-          { label: 'Rusak Berat (RB) / Tx', value: `${sumCond('RB')} / ${txCount}`, tone: 'text-rose-700' }
+          { label: 'Baris Rekap', value: state.auth.loggedIn ? scopedRekap.length : 'Terkunci', tone: 'text-slate-900' },
+          { label: 'Antrean QR Pending', value: state.pendingQueue.length, tone: 'text-teal-700' },
+          { label: 'Kondisi Baik (B)', value: state.auth.loggedIn ? sumCond('B') : 'Terkunci', tone: 'text-emerald-700' },
+          { label: 'Rusak Berat (RB)', value: state.auth.loggedIn ? sumCond('RB') : 'Terkunci', tone: 'text-rose-700' }
         ];
-
         strip.innerHTML = cards.map((c) => `
           <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
             <p class="text-[11px] font-medium text-slate-500">${c.label}</p>
@@ -416,17 +557,88 @@
         `;
       }
 
+      function renderPendingQueueCard(catFilter) {
+        const list = catFilter ? state.pendingQueue.filter((q) => q.cat === catFilter) : state.pendingQueue;
+        if (!list.length) return '';
+        return `
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">Antrean Kiriman Barcode / QR (Menunggu Verifikasi CSSD)</h4>
+              <span class="rounded-full bg-amber-200/80 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">${list.length} masuk</span>
+            </div>
+            <div class="space-y-2">
+              ${list.map((q) => `
+                <div class="flex flex-col gap-2 rounded-xl border border-amber-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between text-xs">
+                  <div>
+                    <div class="font-semibold text-slate-900">${escapeHtml(q.id)} • ${escapeHtml(CAT_LABELS[q.cat])} • ${escapeHtml(q.date)}</div>
+                    <div class="text-slate-600">Dari: ${escapeHtml(q.fromPerson)} (${escapeHtml(q.origin)}) — ${q.items.map((it) => `${escapeHtml(it.name)} [${it.qty} ${escapeHtml(it.unit)} / ${escapeHtml(it.cond)}]`).join(', ')}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-qid="${escapeHtml(q.id)}" class="approve-q-btn rounded-lg bg-teal-700 px-3 py-1.5 font-semibold text-white hover:bg-teal-800">Terima &amp; Masuk Rekap</button>
+                    <button type="button" data-qid="${escapeHtml(q.id)}" class="reject-q-btn rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 font-medium text-rose-700 hover:bg-rose-100">Tolak</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function bindQueueButtons() {
+        document.querySelectorAll('.approve-q-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!state.auth.loggedIn) {
+              openLoginModal();
+              return;
+            }
+            const idx = state.pendingQueue.findIndex((q) => q.id === btn.dataset.qid);
+            if (idx < 0) return;
+            const q = state.pendingQueue[idx];
+            applyReceiveToRekap(q.cat, q.date, q.items);
+            const tx = {
+              id: makeTxId('TRM', q.cat),
+              type: 'receive',
+              cat: q.cat,
+              date: q.date,
+              origin: q.origin,
+              fromPerson: q.fromPerson,
+              toPerson: state.auth.user || 'PJ CSSD',
+              refDoc: q.refDoc || q.id,
+              note: q.note || 'Terverifikasi dari Portal QR',
+              printed: false,
+              items: q.items
+            };
+            state.history.unshift(tx);
+            state.pendingQueue.splice(idx, 1);
+            saveState();
+            renderAll();
+            showToast(`Kiriman ${q.id} diverifikasi & masuk ke Rekap.`);
+          });
+        });
+
+        document.querySelectorAll('.reject-q-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = state.pendingQueue.findIndex((q) => q.id === btn.dataset.qid);
+            if (idx < 0) return;
+            const removed = state.pendingQueue.splice(idx, 1)[0];
+            saveState();
+            renderAll();
+            showToast(`Kiriman ${removed.id} ditolak.`);
+          });
+        });
+      }
+
       function renderReceiveView(menu) {
         const container = document.getElementById('viewContainer');
         const txHistory = state.history.filter((h) => h.type === 'receive' && h.cat === menu.cat);
 
         container.innerHTML = `
+          ${renderPendingQueueCard(menu.cat)}
           <form id="receiveForm" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 class="text-sm font-bold text-slate-900">Form Operan / Penerimaan ${escapeHtml(CAT_LABELS[menu.cat])}</h3>
               <span class="text-xs text-slate-500">Otomatis masuk ke Rekap (pisah baris jika beda kondisi/keterangan)</span>
             </div>
-
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">No. Transaksi</label>
@@ -450,14 +662,13 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Pihak Menerima</label>
-                <input type="text" name="toPerson" placeholder="Nama pelaksana CSSD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+                <input type="text" name="toPerson" value="${escapeHtml(state.auth.user || '')}" placeholder="Nama pelaksana CSSD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
               </div>
               <div class="sm:col-span-2">
                 <label class="block text-xs font-medium text-slate-700 mb-1">Catatan Operan</label>
                 <input type="text" name="note" placeholder="Catatan umum serah terima" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               </div>
             </div>
-
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Daftar Barang Masuk</h4>
@@ -468,18 +679,14 @@
               </div>
               <div id="itemsList" class="space-y-2.5">${itemRowHtml(menu.defaultUnit, 0)}</div>
             </div>
-
             <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
-              <button type="submit" data-print="0" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">
-                Simpan ke Rekap &amp; Riwayat
-              </button>
+              <button type="submit" data-print="0" class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">Simpan ke Rekap &amp; Riwayat</button>
               <button type="submit" data-print="1" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800">
                 <i data-lucide="printer" class="h-4 w-4"></i>
                 <span>Simpan &amp; Cetak Bukti Operan</span>
               </button>
             </div>
           </form>
-
           ${renderHistoryCard(`Riwayat Penerimaan ${CAT_LABELS[menu.cat]}`, txHistory)}
         `;
 
@@ -494,8 +701,7 @@
         function bindRowRemove() {
           itemsList.querySelectorAll('.remove-row-btn').forEach((btn) => {
             btn.onclick = () => {
-              const rows = itemsList.querySelectorAll('.item-row');
-              if (rows.length <= 1) {
+              if (itemsList.querySelectorAll('.item-row').length <= 1) {
                 showToast('Minimal harus ada 1 baris barang.');
                 return;
               }
@@ -508,9 +714,7 @@
         const form = document.getElementById('receiveForm');
         let printAfterSave = false;
         form.querySelectorAll('button[type="submit"]').forEach((b) => {
-          b.addEventListener('click', () => {
-            printAfterSave = b.dataset.print === '1';
-          });
+          b.addEventListener('click', () => { printAfterSave = b.dataset.print === '1'; });
         });
 
         form.addEventListener('submit', (e) => {
@@ -527,10 +731,7 @@
             note: row.querySelector('[name="note"]').value.trim()
           })).filter((it) => it.name);
 
-          if (!rows.length) {
-            showToast('Isi minimal 1 nama barang.');
-            return;
-          }
+          if (!rows.length) { showToast('Isi minimal 1 nama barang.'); return; }
 
           const tx = {
             id: fd.get('txId').trim(),
@@ -546,36 +747,7 @@
             items: rows
           };
 
-          rows.forEach((it) => {
-            const existing = state.rekap.find((r) =>
-              r.cat === menu.cat &&
-              r.name.toUpperCase() === it.name &&
-              (r.merk || '').toLowerCase() === it.merk.toLowerCase() &&
-              r.source === it.source &&
-              (r.year || '') === it.year &&
-              r.cond === it.cond &&
-              (r.note || '').toLowerCase() === it.note.toLowerCase()
-            );
-            if (existing) {
-              existing.qty = Number(existing.qty) + it.qty;
-              existing.updatedAt = tx.date;
-            } else {
-              state.rekap.push({
-                id: 'RK-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-                cat: menu.cat,
-                name: it.name,
-                merk: it.merk,
-                qty: it.qty,
-                unit: it.unit,
-                source: it.source,
-                year: it.year,
-                cond: it.cond,
-                note: it.note,
-                updatedAt: tx.date
-              });
-            }
-          });
-
+          applyReceiveToRekap(menu.cat, tx.date, rows);
           state.history.unshift(tx);
           saveState();
           renderAll();
@@ -591,8 +763,7 @@
           if (rekapCondFilter !== 'ALL' && r.cond !== rekapCondFilter) return false;
           if (rekapSearch) {
             const q = rekapSearch.toLowerCase();
-            const hay = `${r.name} ${r.merk} ${r.source} ${r.year} ${r.note}`.toLowerCase();
-            if (!hay.includes(q)) return false;
+            if (!`${r.name} ${r.merk} ${r.source} ${r.year} ${r.note}`.toLowerCase().includes(q)) return false;
           }
           return true;
         });
@@ -603,15 +774,12 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 ${['ALL', 'B', 'RR', 'RB'].map((c) => `
                   <button type="button" data-cond="${c}" class="cond-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold border ${
-                    rekapCondFilter === c
-                      ? 'bg-teal-700 text-white border-teal-700'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    rekapCondFilter === c ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }">${c === 'ALL' ? 'Semua Kondisi' : `Kondisi ${c}`}</button>
                 `).join('')}
               </div>
               <input id="rekapSearchInput" type="search" value="${escapeHtml(rekapSearch)}" placeholder="Cari nama, merk, sumber dana, ket..." class="w-full sm:w-72 rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             </div>
-
             <div class="overflow-x-auto rounded-xl border border-slate-200">
               <table class="min-w-full divide-y divide-slate-200 text-xs">
                 <thead class="bg-slate-50 text-left font-semibold text-slate-700">
@@ -640,9 +808,7 @@
                       <td class="px-3 py-2.5 text-center">${condBadge(r.cond)}</td>
                       <td class="px-3 py-2.5 text-slate-600">${escapeHtml(r.note || '-')}</td>
                     </tr>
-                  `).join('') : `
-                    <tr><td colspan="14" class="px-4 py-8 text-center text-slate-500">Belum ada data rekap sesuai filter.</td></tr>
-                  `}
+                  `).join('') : `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-500">Belum ada data rekap sesuai filter.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -650,21 +816,14 @@
         `;
 
         container.querySelectorAll('.cond-filter-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            rekapCondFilter = btn.dataset.cond;
-            renderRekapView(menu);
-          });
+          btn.addEventListener('click', () => { rekapCondFilter = btn.dataset.cond; renderRekapView(menu); });
         });
-
         const searchInput = document.getElementById('rekapSearchInput');
         searchInput.addEventListener('input', (e) => {
           rekapSearch = e.target.value;
           renderRekapView(menu);
-          const nextInput = document.getElementById('rekapSearchInput');
-          if (nextInput) {
-            nextInput.focus();
-            nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
-          }
+          const next = document.getElementById('rekapSearchInput');
+          if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
         });
       }
 
@@ -679,7 +838,6 @@
               <h3 class="text-sm font-bold text-slate-900">Form Pengeluaran / Refund Barang Rusak Berat (RB)</h3>
               <span class="text-xs text-rose-700 font-medium">Otomatis memotong stok RB di Rekap (anti-minus)</span>
             </div>
-
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">No. Bukti Refund</label>
@@ -695,11 +853,11 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Petugas Menyerahkan</label>
-                <input type="text" name="fromPerson" placeholder="PJ CSSD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+                <input type="text" name="fromPerson" value="${escapeHtml(state.auth.user || '')}" placeholder="PJ CSSD" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Pilih Baris Stok RB *</label>
-                <select id="rbSelect" name="rekapId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required>
+                <select name="rekapId" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required>
                   ${rbStock.length ? rbStock.map((r) => `
                     <option value="${escapeHtml(r.id)}">[${escapeHtml(CAT_LABELS[r.cat])}] ${escapeHtml(r.name)} (${escapeHtml(r.merk || '-')}) — Sisa ${Number(r.qty)} ${escapeHtml(r.unit)}</option>
                   `).join('') : '<option value="">Tidak ada stok RB tersedia</option>'}
@@ -718,7 +876,6 @@
                 <input type="text" name="note" placeholder="Retur garansi / usulan hapus" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
               </div>
             </div>
-
             <div class="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
               <button type="submit" ${rbStock.length ? '' : 'disabled'} class="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50">
                 <i data-lucide="package-minus" class="h-4 w-4"></i>
@@ -726,7 +883,6 @@
               </button>
             </div>
           </form>
-
           ${renderHistoryCard('Riwayat Refund / Pengeluaran Barang RB', refundHistory)}
         `;
 
@@ -734,17 +890,10 @@
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const fd = new FormData(form);
-          const rekapId = fd.get('rekapId');
           const qtyOut = Math.max(1, Number(fd.get('qty') || 1));
-          const target = state.rekap.find((r) => r.id === rekapId);
-          if (!target || target.cond !== 'RB') {
-            showToast('Pilih baris stok RB yang valid.');
-            return;
-          }
-          if (qtyOut > Number(target.qty)) {
-            showToast(`Gagal: sisa stok RB hanya ${target.qty} ${target.unit}.`);
-            return;
-          }
+          const target = state.rekap.find((r) => r.id === fd.get('rekapId'));
+          if (!target || target.cond !== 'RB') { showToast('Pilih baris stok RB yang valid.'); return; }
+          if (qtyOut > Number(target.qty)) { showToast(`Gagal: sisa stok RB hanya ${target.qty} ${target.unit}.`); return; }
 
           target.qty = Number(target.qty) - qtyOut;
           target.updatedAt = fd.get('date');
@@ -761,24 +910,143 @@
             note: fd.get('note').trim(),
             printed: true,
             items: [{
-              rekapId: target.id,
-              name: target.name,
-              merk: target.merk,
-              qty: qtyOut,
-              unit: target.unit,
-              source: target.source,
-              year: target.year,
-              cond: 'RB',
+              rekapId: target.id, name: target.name, merk: target.merk, qty: qtyOut,
+              unit: target.unit, source: target.source, year: target.year, cond: 'RB',
               note: fd.get('note').trim() || target.note
             }]
           };
-
           state.history.unshift(tx);
           saveState();
           renderAll();
           showToast(`Refund ${tx.id} tercatat; stok RB berkurang ${qtyOut} ${target.unit}.`);
           openProofModal(tx);
         });
+      }
+
+      function renderPortalView() {
+        const container = document.getElementById('viewContainer');
+        const qrCards = [
+          { cat: 'alkes', label: 'QR Penerimaan Alkes', menuRef: 'Menu 1', unit: 'UNIT' },
+          { cat: 'instrumen', label: 'QR Penerimaan Instrumen', menuRef: 'Menu 2', unit: 'SET' },
+          { cat: 'rumah_tangga', label: 'QR Penerimaan Alat Rumah Tangga', menuRef: 'Menu 3', unit: 'UNIT' }
+        ];
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            ${qrCards.map((c) => `
+              <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col items-center text-center space-y-3">
+                <span class="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 border border-teal-200">${c.menuRef}</span>
+                <h3 class="text-sm font-bold text-slate-900">${c.label}</h3>
+                ${qrMatrixSvg(portalUrl(c.cat))}
+                <p class="w-full truncate rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 border border-slate-200">${escapeHtml(portalUrl(c.cat))}</p>
+                <div class="flex w-full gap-2">
+                  <button type="button" data-cat="${c.cat}" class="portal-tab-btn flex-1 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">Isi Form</button>
+                  <button type="button" data-url="${escapeHtml(portalUrl(c.cat))}" class="copy-url-btn rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Salin</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <form id="portalForm" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Form Penyerah Barang — ${escapeHtml(CAT_LABELS[portalActiveCat])}</h3>
+                <p class="text-xs text-slate-500">Kiriman masuk ke antrean verifikasi CSSD (belum langsung mengubah Rekap sebelum diverifikasi petugas).</p>
+              </div>
+              <div class="flex gap-1.5">
+                ${['alkes', 'instrumen', 'rumah_tangga'].map((cat) => `
+                  <button type="button" data-cat="${cat}" class="portal-tab-btn rounded-lg px-3 py-1.5 text-xs font-semibold border ${
+                    portalActiveCat === cat ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'
+                  }">${CAT_LABELS[cat]}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal Operan</label>
+                <input type="date" name="date" value="${todayStr()}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Asal / Unit Pengirim</label>
+                <input type="text" name="origin" placeholder="IBS / Logistik / Vendor" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penyerah</label>
+                <input type="text" name="fromPerson" placeholder="Nama lengkap" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">No. Surat Jalan / Rujukan</label>
+                <input type="text" name="refDoc" placeholder="Opsional" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-slate-700 mb-1">Nama / Jenis Barang *</label>
+                <input type="text" name="name" required placeholder="Contoh: BEDAH UMUM" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Jumlah *</label>
+                <input type="number" name="qty" min="1" value="1" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Kondisi</label>
+                <select name="cond" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs">
+                  <option value="B">B (Baik)</option>
+                  <option value="RR">RR (Rusak Ringan)</option>
+                  <option value="RB">RB (Rusak Berat)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800">Kirim ke Antrean CSSD</button>
+            </div>
+          </form>
+
+          ${state.auth.loggedIn ? renderPendingQueueCard('') : ''}
+        `;
+
+        container.querySelectorAll('.portal-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => { portalActiveCat = btn.dataset.cat; renderPortalView(); });
+        });
+        container.querySelectorAll('.copy-url-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const url = btn.dataset.url;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(url).catch(() => {});
+            }
+            showToast('Link portal disalin.');
+          });
+        });
+
+        document.getElementById('portalForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const defaultUnit = portalActiveCat === 'instrumen' ? 'SET' : 'UNIT';
+          const item = {
+            id: 'Q-' + todayStr().replace(/-/g, '') + '-' + Math.floor(Math.random() * 900 + 100),
+            cat: portalActiveCat,
+            date: fd.get('date'),
+            origin: fd.get('origin').trim(),
+            fromPerson: fd.get('fromPerson').trim(),
+            refDoc: fd.get('refDoc').trim(),
+            note: 'Kiriman Portal QR',
+            items: [{
+              name: fd.get('name').trim().toUpperCase(),
+              merk: '',
+              qty: Math.max(1, Number(fd.get('qty') || 1)),
+              unit: defaultUnit,
+              source: 'APBD',
+              year: String(new Date().getFullYear()),
+              cond: fd.get('cond'),
+              note: `Dari ${fd.get('origin').trim()}`
+            }]
+          };
+          state.pendingQueue.unshift(item);
+          saveState();
+          renderAll();
+          showToast(`Kiriman ${item.id} masuk antrean verifikasi CSSD.`);
+        });
+
+        bindQueueButtons();
       }
 
       function renderHistoryCard(title, list) {
@@ -811,20 +1079,10 @@
                       <td class="px-3 py-2.5 text-slate-600">${escapeHtml(h.date)}</td>
                       <td class="px-3 py-2.5 text-slate-700">${escapeHtml(h.fromPerson)} → ${escapeHtml(h.toPerson)}</td>
                       <td class="px-3 py-2.5 text-slate-600">${h.items.map((it) => `${escapeHtml(it.name)} (${it.qty} ${escapeHtml(it.unit)})`).join(', ')}</td>
-                      <td class="px-3 py-2.5">
-                        <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${h.printed ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 text-slate-600'}">
-                          ${h.printed ? 'Tercetak' : 'Draft'}
-                        </span>
-                      </td>
-                      <td class="px-3 py-2.5 text-right">
-                        <button type="button" data-tx="${escapeHtml(h.id)}" class="view-proof-btn rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50">
-                          Bukti
-                        </button>
-                      </td>
+                      <td class="px-3 py-2.5"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${h.printed ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 text-slate-600'}">${h.printed ? 'Tercetak' : 'Draft'}</span></td>
+                      <td class="px-3 py-2.5 text-right"><button type="button" data-tx="${escapeHtml(h.id)}" class="view-proof-btn rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50">Bukti</button></td>
                     </tr>
-                  `).join('') : `
-                    <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Belum ada riwayat transaksi.</td></tr>
-                  `}
+                  `).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">Belum ada riwayat transaksi.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -845,10 +1103,7 @@
             historySearch = e.target.value;
             renderView();
             const next = document.getElementById('historySearchInput');
-            if (next) {
-              next.focus();
-              next.setSelectionRange(next.value.length, next.value.length);
-            }
+            if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
           });
         }
       }
@@ -912,23 +1167,17 @@
       }
 
       function exportCsvForCurrentMenu() {
-        const menu = MENUS.find((m) => m.id === state.activeMenu) || MENUS[0];
+        if (!state.auth.loggedIn) { openLoginModal(); showToast('Login dulu untuk export data.'); return; }
+        const menu = MENUS.find((m) => m.id === state.activeMenu) || MENUS[7];
         let headers = [];
         let rows = [];
         if (menu.kind === 'rekap') {
           headers = ['NO', 'KATEGORI', 'NAMA_BARANG', 'MERK_TYPE', 'JUMLAH', 'SATUAN', 'SUMBER_DANA', 'TAHUN_PENGADAAN', 'KONDISI', 'KETERANGAN'];
-          const list = state.rekap.filter((r) => r.cat === menu.cat);
-          rows = list.map((r, i) => [i + 1, CAT_LABELS[r.cat], r.name, r.merk, r.qty, r.unit, r.source, r.year, r.cond, r.note]);
+          rows = state.rekap.filter((r) => r.cat === menu.cat).map((r, i) => [i + 1, CAT_LABELS[r.cat], r.name, r.merk, r.qty, r.unit, r.source, r.year, r.cond, r.note]);
         } else {
           headers = ['NO_BUKTI', 'JENIS', 'KATEGORI', 'TANGGAL', 'MENYERAHKAN', 'MENERIMA', 'NAMA_BARANG', 'JUMLAH', 'SATUAN', 'KONDISI'];
-          const list = menu.kind === 'refund'
-            ? state.history.filter((h) => h.type === 'refund')
-            : state.history.filter((h) => h.type === 'receive' && h.cat === menu.cat);
-          list.forEach((h) => {
-            h.items.forEach((it) => {
-              rows.push([h.id, h.type, CAT_LABELS[h.cat], h.date, h.fromPerson, h.toPerson, it.name, it.qty, it.unit, it.cond]);
-            });
-          });
+          const list = menu.kind === 'refund' ? state.history.filter((h) => h.type === 'refund') : state.history.filter((h) => h.type === 'receive' && h.cat === menu.cat);
+          list.forEach((h) => h.items.forEach((it) => rows.push([h.id, h.type, CAT_LABELS[h.cat], h.date, h.fromPerson, h.toPerson, it.name, it.qty, it.unit, it.cond])));
         }
         const csv = [headers, ...rows].map((line) => line.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -942,30 +1191,61 @@
       }
 
       function renderView() {
-        const menu = MENUS.find((m) => m.id === state.activeMenu) || MENUS[0];
+        const menu = MENUS.find((m) => m.id === state.activeMenu) || MENUS[7];
         document.getElementById('viewBadge').textContent = `Menu ${menu.num} • ${menu.group}`;
         document.getElementById('viewTitle').textContent = menu.title;
         document.getElementById('viewSubtitle').textContent =
-          menu.kind === 'receive'
-            ? 'Catat operan masuk, cetak bukti serah terima, dan sinkronkan otomatis ke Rekap.'
-            : menu.kind === 'rekap'
-              ? 'Daftar inventaris aktif format RSUD (baris terpisah jika kondisi atau keterangan berbeda).'
-              : 'Catat pengeluaran barang Rusak Berat (RB) dan potong stok Rekap secara aman.';
+          menu.kind === 'portal'
+            ? '3 Barcode/QR penyerah barang masuk ke antrean verifikasi CSSD.'
+            : menu.kind === 'receive'
+              ? 'Catat operan masuk, cetak bukti serah terima, dan sinkronkan otomatis ke Rekap.'
+              : menu.kind === 'rekap'
+                ? 'Daftar inventaris aktif format RSUD (baris terpisah jika kondisi atau keterangan berbeda).'
+                : 'Catat pengeluaran barang Rusak Berat (RB) dan potong stok Rekap secara aman.';
 
         renderSummary(menu);
 
-        if (menu.kind === 'receive') renderReceiveView(menu);
+        if (menu.protected && !state.auth.loggedIn) {
+          document.getElementById('viewContainer').innerHTML = `
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm space-y-3">
+              <p class="text-sm font-bold text-slate-900">Menu Utama Terkunci</p>
+              <p class="text-xs text-slate-600">Login petugas CSSD untuk membuka Menu 1–7. Portal Barcode/QR (Menu 8) tetap bisa diakses.</p>
+              <div class="flex justify-center gap-2 pt-1">
+                <button id="unlockBtn" type="button" class="rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800">Login Petugas CSSD</button>
+                <button id="goPortalBtn" type="button" class="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Buka Menu 8 (QR)</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('unlockBtn').addEventListener('click', openLoginModal);
+          document.getElementById('goPortalBtn').addEventListener('click', () => { state.activeMenu = 'portal_barcode'; saveState(); renderAll(); });
+          lucide.createIcons();
+          return;
+        }
+
+        if (menu.kind === 'portal') renderPortalView();
+        else if (menu.kind === 'receive') renderReceiveView(menu);
         else if (menu.kind === 'rekap') renderRekapView(menu);
         else renderRefundView();
 
+        bindQueueButtons();
         bindHistoryButtons();
         lucide.createIcons();
       }
 
       function renderAll() {
+        renderAuthChrome();
         renderSidebar();
         renderView();
       }
+
+      // Query param support for QR links (?portal=alkes|instrumen|rumah_tangga)
+      try {
+        const qp = new URLSearchParams(window.location.search).get('portal');
+        if (qp && ['alkes', 'instrumen', 'rumah_tangga'].includes(qp)) {
+          portalActiveCat = qp;
+          state.activeMenu = 'portal_barcode';
+        }
+      } catch (e) {}
 
       document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
       document.getElementById('closeSidebarBtn').addEventListener('click', closeMobileSidebar);
@@ -974,6 +1254,35 @@
       document.getElementById('printCurrentBtn').addEventListener('click', () => window.print());
       document.getElementById('printProofBtn').addEventListener('click', () => window.print());
       document.getElementById('closeProofBtn').addEventListener('click', closeProofModal);
+      document.getElementById('closeLoginBtn').addEventListener('click', closeLoginModal);
+
+      document.getElementById('authActionBtn').addEventListener('click', () => {
+        if (state.auth.loggedIn) {
+          state.auth = { loggedIn: false, user: '' };
+          state.activeMenu = 'portal_barcode';
+          saveState();
+          renderAll();
+          showToast('Logout berhasil.');
+        } else {
+          openLoginModal();
+        }
+      });
+
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const pin = String(fd.get('pin') || '').trim();
+        if (pin !== DEMO_PIN) {
+          showToast('Kode akses salah (demo: CSSD123).');
+          return;
+        }
+        state.auth = { loggedIn: true, user: String(fd.get('user') || 'Petugas CSSD').trim() };
+        state.activeMenu = 'terima_instrumen';
+        saveState();
+        closeLoginModal();
+        renderAll();
+        showToast(`Selamat datang, ${state.auth.user}.`);
+      });
 
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -998,3 +1307,4 @@
   </script>
 </body>
 </html>
+```
