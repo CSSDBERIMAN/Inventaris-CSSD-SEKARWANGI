@@ -1007,64 +1007,17 @@
     }
 
     function portalItemRowHtml(defaultUnit, idx) {
-      const curYear = new Date().getFullYear();
-      const years = [];
-      for (let y = curYear; y >= curYear - 12; y--) years.push(String(y));
-      const units = ['SET', 'UNIT', 'PCS', 'BOX', 'PACK'];
       return `
-        <div class="portal-item-row rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5" data-idx="${idx}">
-          <div class="grid grid-cols-12 gap-2 items-end">
-            <div class="col-span-7 sm:col-span-8">
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Nama / Jenis Barang *</label>
-              <input type="text" name="name" required placeholder="Contoh: BEDAH UMUM / Ambubag" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" />
-            </div>
-            <div class="col-span-3 sm:col-span-3">
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Jumlah *</label>
-              <input type="number" name="qty" min="1" value="1" required class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs" />
-            </div>
-            <div class="col-span-2 sm:col-span-1 flex justify-end">
-              <button type="button" class="portal-remove-row rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100" title="Hapus baris">×</button>
-            </div>
+        <div class="portal-item-row grid grid-cols-12 gap-2 items-center" data-idx="${idx}">
+          <div class="col-span-7 sm:col-span-8">
+            <input type="text" name="name" required placeholder="Contoh: Ambubag, Laringoskop..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
           </div>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Merk / Tipe</label>
-              <input type="text" name="merk" placeholder="Medicon" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Satuan</label>
-              <select name="unit" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                ${units.map((u) => `<option value="${u}" ${u === defaultUnit ? 'selected' : ''}>${u}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Sumber Dana</label>
-              <select name="source" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                ${SOURCES.map((s) => `<option value="${s}">${s}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Tahun Pengadaan</label>
-              <select name="year" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                ${years.map((y) => `<option value="${y}">${y}</option>`).join('')}
-              </select>
-            </div>
-            <div class="col-span-2 sm:col-span-1">
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">Kondisi</label>
-              <select name="cond" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs">
-                <option value="B">B (Baik)</option>
-                <option value="RR">RR (Rusak Ringan)</option>
-                <option value="RB">RB (Rusak Berat)</option>
-              </select>
-            </div>
+          <div class="col-span-3 sm:col-span-3">
+            <input type="number" name="qty" min="1" value="1" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-center font-semibold" />
           </div>
-          <div>
-            <label class="block text-[11px] font-medium text-slate-600 mb-1">Keterangan (Opsional)</label>
-            <input type="text" name="note" placeholder="Catatan / ruangan / dokter" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+          <div class="col-span-2 sm:col-span-1 flex justify-end">
+            <button type="button" class="portal-remove-row h-9 w-9 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700 hover:bg-rose-100" title="Hapus baris">×</button>
           </div>
-          <button type="button" class="portal-add-inline w-full rounded-lg border border-dashed border-emerald-500 bg-white py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50">
-            + Tambah Baris Alat
-          </button>
         </div>
       `;
     }
@@ -1076,6 +1029,10 @@
       const now = new Date();
       const pad = (n) => String(n).padStart(2, '0');
       const dtLocal = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const curYear = now.getFullYear();
+      const years = [];
+      for (let y = curYear; y >= curYear - 12; y--) years.push(String(y));
+      const units = ['SET', 'UNIT', 'PCS', 'BOX', 'PACK'];
 
       const qrCards = [
         { cat: 'alkes', label: 'QR Penerimaan Alkes', menuRef: 'Menu 1' },
@@ -1111,30 +1068,75 @@
             <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">Terkunci: ${escapeHtml(CAT_LABELS[lockedCat])}</span>
           </div>
 
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal &amp; Jam Operan</label>
-              <input type="datetime-local" name="datetime" value="${dtLocal}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              <input type="datetime-local" name="datetime" value="${dtLocal}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" required />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Asal / Unit Pengirim</label>
-              <input type="text" name="origin" placeholder="IBS / Logistik / Vendor" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              <input type="text" name="origin" placeholder="IBS / Logistik / Vendor" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" required />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Nama Penyerah</label>
-              <input type="text" name="fromPerson" placeholder="Nama lengkap" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" required />
+              <input type="text" name="fromPerson" placeholder="Nama lengkap" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" required />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">No. Surat Jalan / Rujukan</label>
-              <input type="text" name="refDoc" placeholder="Opsional" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+              <input type="text" name="refDoc" placeholder="Opsional" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
             </div>
           </div>
 
-          <div id="portalItemsList" class="space-y-2.5">${portalItemRowHtml(defaultUnit, 0)}</div>
+          <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-emerald-900">
+              <span>Nama / Jenis Barang &amp; Jumlah</span>
+              <span>Qty</span>
+            </div>
+            <div id="portalItemsList" class="space-y-2">${portalItemRowHtml(defaultUnit, 0)}</div>
+            <button id="portalAddRowBtn" type="button" class="w-full rounded-xl border border-dashed border-emerald-600 bg-white py-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-50">
+              + Tambah Baris Alat Manual
+            </button>
+          </div>
 
-          <button id="portalAddRowBtn" type="button" class="w-full rounded-xl border border-dashed border-emerald-600 bg-emerald-50/50 py-2.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-50">
-            + Tambah Baris Alat Manual
-          </button>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Merk / Tipe</label>
+              <input type="text" name="merk" placeholder="Medicon" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Satuan</label>
+              <select name="unit" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+                ${units.map((u) => `<option value="${u}" ${u === defaultUnit ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana</label>
+              <select name="source" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+                ${SOURCES.map((s) => `<option value="${s}">${s}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Tahun Pengadaan</label>
+              <select name="year" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+                ${years.map((y) => `<option value="${y}">${y}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Kondisi</label>
+              <select name="cond" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                <option value="B">B (Baik)</option>
+                <option value="RR">RR (Rusak Ringan)</option>
+                <option value="RB">RB (Rusak Berat)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Keterangan (Opsional)</label>
+              <input type="text" name="note" placeholder="Catatan / ruangan / dokter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+            </div>
+          </div>
 
           <div class="flex justify-end pt-1">
             <button type="submit" class="rounded-xl bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-teal-800">Kirim ke Antrean CSSD</button>
@@ -1156,17 +1158,13 @@
         });
       }
       bindPortalRemove();
-      function bindPortalAddButtons() {
-        document.querySelectorAll('#portalAddRowBtn, .portal-add-inline').forEach((btn) => {
-          btn.onclick = () => {
-            const idx = itemsList.querySelectorAll('.portal-item-row').length;
-            itemsList.insertAdjacentHTML('beforeend', portalItemRowHtml(defaultUnit, idx));
-            bindPortalRemove();
-            bindPortalAddButtons();
-          };
+      if (addRowBtn) {
+        addRowBtn.addEventListener('click', () => {
+          const idx = itemsList.querySelectorAll('.portal-item-row').length;
+          itemsList.insertAdjacentHTML('beforeend', portalItemRowHtml(defaultUnit, idx));
+          bindPortalRemove();
         });
       }
-      bindPortalAddButtons();
 
       container.querySelectorAll('.portal-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => { portalActiveCat = btn.dataset.cat; renderPortalView(); });
@@ -1186,15 +1184,22 @@
         const fd = new FormData(e.target);
         const dtVal = String(fd.get('datetime') || dtLocal);
         const datePart = dtVal.slice(0, 10) || todayStr();
+        const merkVal = String(fd.get('merk') || '').trim();
+        const unitVal = String(fd.get('unit') || defaultUnit);
+        const sourceVal = String(fd.get('source') || 'APBD');
+        const yearVal = String(fd.get('year') || curYear);
+        const condVal = String(fd.get('cond') || 'B');
+        const noteVal = String(fd.get('note') || '').trim();
+
         const rows = Array.from(itemsList.querySelectorAll('.portal-item-row')).map((row) => ({
           name: row.querySelector('[name="name"]').value.trim().toUpperCase(),
-          merk: row.querySelector('[name="merk"]').value.trim(),
+          merk: merkVal,
           qty: Math.max(1, Number(row.querySelector('[name="qty"]').value || 1)),
-          unit: row.querySelector('[name="unit"]').value || defaultUnit,
-          source: row.querySelector('[name="source"]').value || 'APBD',
-          year: row.querySelector('[name="year"]').value || String(new Date().getFullYear()),
-          cond: row.querySelector('[name="cond"]').value || 'B',
-          note: row.querySelector('[name="note"]').value.trim()
+          unit: unitVal,
+          source: sourceVal,
+          year: yearVal,
+          cond: condVal,
+          note: noteVal
         })).filter((it) => it.name);
 
         if (!rows.length) { showToast('Isi minimal 1 nama barang.'); return; }
@@ -1207,7 +1212,7 @@
           origin: fd.get('origin').trim(),
           fromPerson: fd.get('fromPerson').trim(),
           refDoc: fd.get('refDoc').trim(),
-          note: `Kiriman Portal QR (${dtVal.replace('T', ' ')})`,
+          note: noteVal || `Kiriman Portal QR (${dtVal.replace('T', ' ')})`,
           items: rows
         };
         state.pendingQueue.unshift(item);
