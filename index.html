@@ -241,8 +241,9 @@
             </select>
           </div>
           <div>
-            <label class="block font-medium text-slate-700 mb-1">Sumber Dana *</label>
-            <select name="source" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2">
+            <label class="block font-medium text-slate-700 mb-1">Sumber Dana (Opsional)</label>
+            <select name="source" class="w-full rounded-lg border border-slate-300 px-2.5 py-2">
+              <option value="">-- Kosongkan --</option>
               <option value="APBD">APBD</option>
               <option value="BANPROP">BANPROP</option>
               <option value="DAK">DAK</option>
@@ -611,7 +612,7 @@
           r.cat === cat &&
           r.name.toUpperCase() === it.name.toUpperCase() &&
           (r.merk || '').toLowerCase() === (it.merk || '').toLowerCase() &&
-          r.source === it.source &&
+          (r.source || '') === (it.source || '') &&
           (r.year || '') === (it.year || '') &&
           r.cond === it.cond &&
           (r.note || '').toLowerCase() === (it.note || '').toLowerCase()
@@ -1248,9 +1249,9 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana *</label>
-              <select name="source" required class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
-                <option value="">-- Pilih Sumber Dana --</option>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Sumber Dana (Opsional)</label>
+              <select name="source" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs">
+                <option value="">-- Kosongkan / Belum Tahu --</option>
                 ${SOURCES.map((s) => `<option value="${s}">${s}</option>`).join('')}
               </select>
             </div>
@@ -1326,7 +1327,7 @@
         const datePart = dtVal.slice(0, 10) || todayStr();
         const merkVal = String(fd.get('merk') || '').trim();
         const unitVal = String(fd.get('unit') || defaultUnit);
-        const sourceVal = String(fd.get('source') || 'APBD');
+        const sourceVal = String(fd.get('source') || '').trim();
         const yearVal = String(fd.get('year') || curYear);
         const condVal = String(fd.get('cond') || 'B');
         const noteVal = String(fd.get('note') || '').trim();
@@ -1804,7 +1805,7 @@
       row.merk = String(el.merk.value || '').trim();
       row.qty = Math.max(0, Number(el.qty.value || 0));
       row.unit = String(el.unit.value || 'UNIT').toUpperCase();
-      row.source = String(el.source.value || 'APBD');
+      row.source = String(el.source.value || '').trim();
       row.year = String(el.year.value || '').trim();
       row.cond = String(el.cond.value || 'B');
       row.note = String(el.note.value || '').trim();
