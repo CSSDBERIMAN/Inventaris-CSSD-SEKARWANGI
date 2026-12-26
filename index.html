@@ -71,6 +71,9 @@
         page-break-inside: avoid;
         break-inside: avoid;
       }
+      .rekap-print-sig {
+        display: grid !important;
+      }
     }
   </style>
 </head>
@@ -825,28 +828,26 @@
 
     function renderRekapView(menu) {
       const container = document.getElementById('viewContainer');
-      const rows = state.rekap.filter((r) => {
-        if (r.cat !== menu.cat) return false;
-        if (rekapCondFilter !== 'ALL' && r.cond !== rekapCondFilter) return false;
-        if (rekapSearch) {
-          const q = rekapSearch.toLowerCase();
-          if (!`${r.name} ${r.merk} ${r.source} ${r.year} ${r.note}`.toLowerCase().includes(q)) return false;
-        }
-        return true;
-      });
+      const rows = state.rekap.filter((r) => r.cat === menu.cat);
 
       container.innerHTML = `
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-wrap items-center gap-1.5">
-              ${['ALL', 'B', 'RR', 'RB'].map((c) => `
-                <button type="button" data-cond="${c}" class="cond-filter-btn rounded-lg px-3 py-1.5 text-xs font-semibold border ${
-                  rekapCondFilter === c ? 'bg-teal-700 text-white border-teal-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                }">${c === 'ALL' ? 'Semua Kondisi' : `Kondisi ${c}`}</button>
-              `).join('')}
+        <div class="print-sheet rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Rekap Daftar Inventaris ${escapeHtml(CAT_LABELS[menu.cat] || '')}</h3>
+              <p class="text-xs text-slate-500">RSUD Sekarwangi • Instalasi CSSD</p>
             </div>
-            <input id="rekapSearchInput" type="search" value="${escapeHtml(rekapSearch)}" placeholder="Cari nama, merk, sumber dana, ket..." class="w-full sm:w-72 rounded-lg border border-slate-300 px-3 py-2 text-xs" />
+            <button id="printRekapPdfBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800">
+              <i data-lucide="printer" class="h-4 w-4"></i>
+              <span>Cetak / Print PDF</span>
+            </button>
           </div>
+
+          <div class="hidden print:block border-b border-slate-300 pb-2 text-center">
+            <p class="text-xs font-bold uppercase tracking-wider">RSUD Sekarwangi • Instalasi CSSD</p>
+            <h3 class="text-base font-extrabold">Rekap Daftar Inventaris ${escapeHtml(CAT_LABELS[menu.cat] || '')}</h3>
+          </div>
+
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-xs">
               <thead class="bg-slate-50 text-left font-semibold text-slate-700">
@@ -859,7 +860,7 @@
                   ${SOURCES.map((s) => `<th class="px-2 py-2.5 text-center">${s}</th>`).join('')}
                   <th class="px-3 py-2.5 text-center">TAHUN</th>
                   <th class="px-3 py-2.5 text-center">KONDISI</th>
-                  <th class="px-3 py-2.5">KETERANGAN</th>
+                  <th class="px-3 py-2.5">CATATAN</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
@@ -875,25 +876,33 @@
                     <td class="px-3 py-2.5 text-center">${condBadge(r.cond)}</td>
                     <td class="px-3 py-2.5 text-slate-600">${escapeHtml(r.note || '-')}</td>
                   </tr>
-                `).join('') : `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-500">Belum ada data rekap sesuai filter.</td></tr>`}
+                `).join('') : `<tr><td colspan="14" class="px-4 py-8 text-center text-slate-500">Belum ada data rekap.</td></tr>`}
               </tbody>
             </table>
+          </div>
+
+          <div class="rekap-print-sig hidden grid-cols-2 gap-8 pt-8 text-center text-xs text-slate-800">
+            <div>
+              <p class="font-medium">Yang mengetahui,</p>
+              <p class="font-bold">Kepala Instalasi</p>
+              <div class="h-16"></div>
+              <p class="border-t border-slate-500 pt-1">( ________________________ )</p>
+            </div>
+            <div>
+              <p class="font-medium">&nbsp;</p>
+              <p class="font-bold">Penanggung Jawab</p>
+              <div class="h-16"></div>
+              <p class="border-t border-slate-500 pt-1">( ________________________ )</p>
+            </div>
           </div>
         </div>
       `;
 
-      container.querySelectorAll('.cond-filter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => { rekapCondFilter = btn.dataset.cond; renderRekapView(menu); });
-      });
-      const searchInput = document.getElementById('rekapSearchInput');
-      searchInput.addEventListener('input', (e) => {
-        rekapSearch = e.target.value; rekapVisibleLimit = REKAP_PAGE_SIZE;
-        renderRekapView(menu);
-        const next = document.getElementById('rekapSearchInput');
-        if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
-      });
+      const printBtn = document.getElementById('printRekapPdfBtn');
+      if (printBtn) {
+        printBtn.addEventListener('click', () => window.print());
+      }
     }
-
     function renderRefundView() {
       const container = document.getElementById('viewContainer');
       const rbStock = state.rekap.filter((r) => r.cond === 'RB' && Number(r.qty) > 0);
@@ -1576,7 +1585,7 @@
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         if (mobileHeader) mobileHeader.classList.add('hidden');
-      } else if (state.auth.loggedIn && menu.kind === 'receive') {
+      } else if (state.auth.loggedIn && (menu.kind === 'receive' || menu.kind === 'rekap')) {
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
