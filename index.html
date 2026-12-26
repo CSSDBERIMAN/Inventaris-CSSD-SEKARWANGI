@@ -238,14 +238,14 @@
     const SOURCES = ['APBD', 'BANPROP', 'DAK', 'HIBAH', 'OPRS'];
 
     const MENUS = [
-      { id: 'terima_alkes', group: 'Penerimaan', num: 1, title: 'Penerimaan Alkes + Riwayat', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT', protected: true },
-      { id: 'terima_instrumen', group: 'Penerimaan', num: 2, title: 'Penerimaan Instrumen + Riwayat', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET', protected: true },
-      { id: 'terima_rt', group: 'Penerimaan', num: 3, title: 'Penerimaan Alat Rumah Tangga + Riwayat', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT', protected: true },
-      { id: 'rekap_alkes', group: 'Rekap', num: 4, title: 'Rekap Daftar Inventaris Alkes', cat: 'alkes', kind: 'rekap', protected: true },
-      { id: 'rekap_instrumen', group: 'Rekap', num: 5, title: 'Rekap Daftar Inventaris Instrumen', cat: 'instrumen', kind: 'rekap', protected: true },
-      { id: 'rekap_rt', group: 'Rekap', num: 6, title: 'Rekap Daftar Alat Rumah Tangga', cat: 'rumah_tangga', kind: 'rekap', protected: true },
-      { id: 'refund_rb', group: 'Pengeluaran', num: 7, title: 'Refund Barang Rusak Berat (RB) + Riwayat', cat: 'all', kind: 'refund', protected: true },
-      { id: 'portal_barcode', group: 'Portal Penyerah', num: 8, title: 'Portal Barcode / QR Penerimaan', cat: 'all', kind: 'portal', protected: false }
+      { id: 'terima_alkes', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 1, title: 'Penerimaan Alkes + Riwayat', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+      { id: 'terima_instrumen', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 2, title: 'Penerimaan Instrumen + Riwayat', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET', protected: true },
+      { id: 'terima_rt', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 3, title: 'Penerimaan Alat Rumah Tangga + Riwayat', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+      { id: 'rekap_alkes', zone: 'Zona Rekap', group: 'Rekap', num: 4, title: 'Rekap Daftar Inventaris Alkes', cat: 'alkes', kind: 'rekap', protected: true },
+      { id: 'rekap_instrumen', zone: 'Zona Rekap', group: 'Rekap', num: 5, title: 'Rekap Daftar Inventaris Instrumen', cat: 'instrumen', kind: 'rekap', protected: true },
+      { id: 'rekap_rt', zone: 'Zona Rekap', group: 'Rekap', num: 6, title: 'Rekap Daftar Alat Rumah Tangga', cat: 'rumah_tangga', kind: 'rekap', protected: true },
+      { id: 'refund_rb', zone: 'Zona Keluar & QR', group: 'Pengeluaran', num: 7, title: 'Refund Barang Rusak Berat (RB) + Riwayat', cat: 'all', kind: 'refund', protected: true },
+      { id: 'portal_barcode', zone: 'Zona Keluar & QR', group: 'Portal Penyerah', num: 8, title: 'Portal Barcode / QR Penerimaan', cat: 'all', kind: 'portal', protected: false }
     ];
 
     const CAT_LABELS = {
@@ -1376,14 +1376,24 @@
             <div class="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800">
               Selamat Datang, ${escapeHtml(state.auth.user || 'Petugas CSSD')} 👋
             </div>
-            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              ${MENUS.map((m, idx) => `
-                <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[idx % tileColors.length]}">
-                  <span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-slate-900">${m.num}</span>
-                  <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(m.group)}</div>
-                  <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(m.title)}</div>
-                </button>
-              `).join('')}
+            <div class="space-y-4">
+              ${['Zona Penerimaan', 'Zona Rekap', 'Zona Keluar & QR'].map((zoneName) => {
+                const zMenus = MENUS.filter((m) => m.zone === zoneName);
+                return `
+                  <div class="space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">${zoneName}</div>
+                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      ${zMenus.map((m, idx) => `
+                        <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[(m.num - 1) % tileColors.length]}">
+                          <span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400/90 px-1.5 text-[10px] font-bold text-slate-900">${m.num}</span>
+                          <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(m.group)}</div>
+                          <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(m.title)}</div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
@@ -1392,6 +1402,7 @@
             state.activeMenu = btn.dataset.tile;
             menuHubMode = false;
             saveLocalState();
+            try { history.pushState({ view: 'menu', activeMenu: state.activeMenu }, '', '#menu-' + state.activeMenu); } catch (e) {}
             renderAll();
           });
         });
@@ -1410,6 +1421,7 @@
         if (backBtn) {
           backBtn.addEventListener('click', () => {
             menuHubMode = true;
+            try { history.pushState({ view: 'hub' }, '', '#hub'); } catch (e) {}
             renderAll();
           });
         }
@@ -1443,8 +1455,8 @@
       } else if (state.auth.loggedIn && menuHubMode) {
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
-        if (sidebar) sidebar.classList.remove('hidden');
-        if (mobileHeader) mobileHeader.classList.remove('hidden');
+        if (sidebar) sidebar.classList.add('hidden');
+        if (mobileHeader) mobileHeader.classList.add('hidden');
       } else {
         if (sidebar) sidebar.classList.remove('hidden');
         if (mobileHeader) mobileHeader.classList.remove('hidden');
@@ -1530,6 +1542,18 @@
       showToast('Data contoh lokal direset.');
     });
 
+    window.addEventListener('popstate', (e) => {
+      if (dedicatedPortalMode) return;
+      const st = e.state;
+      if (st && st.view === 'menu' && st.activeMenu) {
+        state.activeMenu = st.activeMenu;
+        menuHubMode = false;
+      } else {
+        menuHubMode = true;
+      }
+      renderAll();
+    });
+    try { history.replaceState({ view: 'hub' }, '', '#hub'); } catch (e) {}
     renderAll();
     initFirestore();
   </script>
