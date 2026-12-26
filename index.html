@@ -253,14 +253,14 @@
     const SOURCES = ['APBD', 'BANPROP', 'DAK', 'HIBAH', 'OPRS'];
 
     const MENUS = [
-      { id: 'terima_alkes', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 1, title: 'Penerimaan Alkes + Riwayat', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT', protected: true },
-      { id: 'terima_instrumen', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 2, title: 'Penerimaan Instrumen + Riwayat', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET', protected: true },
-      { id: 'terima_rt', zone: 'Zona Penerimaan', group: 'Penerimaan', num: 3, title: 'Penerimaan Alat Rumah Tangga + Riwayat', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT', protected: true },
-      { id: 'rekap_alkes', zone: 'Zona Rekap', group: 'Rekap', num: 4, title: 'Rekap Daftar Inventaris Alkes', cat: 'alkes', kind: 'rekap', protected: true },
-      { id: 'rekap_instrumen', zone: 'Zona Rekap', group: 'Rekap', num: 5, title: 'Rekap Daftar Inventaris Instrumen', cat: 'instrumen', kind: 'rekap', protected: true },
-      { id: 'rekap_rt', zone: 'Zona Rekap', group: 'Rekap', num: 6, title: 'Rekap Daftar Alat Rumah Tangga', cat: 'rumah_tangga', kind: 'rekap', protected: true },
-      { id: 'refund_rb', zone: 'Zona Keluar & QR', group: 'Pengeluaran', num: 7, title: 'Refund Barang Rusak Berat (RB) + Riwayat', cat: 'all', kind: 'refund', protected: true },
-      { id: 'portal_barcode', zone: 'Zona Keluar & QR', group: 'Portal Penyerah', num: 8, title: 'Portal Barcode / QR Penerimaan', cat: 'all', kind: 'portal', protected: false }
+      { id: 'terima_alkes', zone: 'ZONA PENERIMAAN', group: 'PENERIMAAN', num: 1, title: 'ALKES', cat: 'alkes', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+      { id: 'terima_instrumen', zone: 'ZONA PENERIMAAN', group: 'PENERIMAAN', num: 2, title: 'INSTRUMEN', cat: 'instrumen', kind: 'receive', defaultUnit: 'SET', protected: true },
+      { id: 'terima_rt', zone: 'ZONA PENERIMAAN', group: 'PENERIMAAN', num: 3, title: 'ALAT RUMAH TANGGA', cat: 'rumah_tangga', kind: 'receive', defaultUnit: 'UNIT', protected: true },
+      { id: 'rekap_alkes', zone: 'ZONA REKAP', group: 'REKAP', num: 4, title: 'INVENTARIS ALKES', cat: 'alkes', kind: 'rekap', protected: true },
+      { id: 'rekap_instrumen', zone: 'ZONA REKAP', group: 'REKAP', num: 5, title: 'INVENTARIS INSTRUMEN', cat: 'instrumen', kind: 'rekap', protected: true },
+      { id: 'rekap_rt', zone: 'ZONA REKAP', group: 'REKAP', num: 6, title: 'INVENTARIS RUMAH TANGGA', cat: 'rumah_tangga', kind: 'rekap', protected: true },
+      { id: 'refund_rb', zone: 'ZONA KELUAR & QR', group: 'PENGELUARAN', num: 7, title: 'REFUND BARANG RUSAK', cat: 'all', kind: 'refund', protected: true },
+      { id: 'portal_barcode', zone: 'ZONA KELUAR & QR', group: 'PORTAL QR', num: 8, title: 'BARCODE', cat: 'all', kind: 'portal', protected: false }
     ];
 
     const CAT_LABELS = {
@@ -1377,23 +1377,26 @@
 
       renderSummary(menu);
 
-      if (menu.protected && !state.auth.loggedIn) {
+      if (!dedicatedPortalMode && !state.auth.loggedIn) {
         document.getElementById('viewContainer').innerHTML = `
           <div class="beriman-login-bg rounded-3xl p-5 sm:p-8 flex items-center justify-center">
             <div class="beriman-card w-full max-w-md p-6 sm:p-7 space-y-4">
               <div class="text-center space-y-1">
                 <p class="text-[11px] font-bold uppercase tracking-widest text-emerald-700">CSSD BERIMAN • RSUD SEKARWANGI</p>
                 <h3 class="text-xl font-bold text-slate-900">Log In</h3>
-                <p class="text-xs text-slate-500">Bersih • Steril • Aman — Silakan masuk untuk membuka Menu 1–7</p>
+                <p class="text-xs text-slate-500">Silakan masuk untuk melanjutkan</p>
               </div>
               <form id="inlineLoginForm" class="space-y-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Username / Petugas</label>
-                  <input type="text" name="user" required placeholder="Contoh: Dudung" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
+                  <input type="text" name="user" required placeholder="Masukkan username" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi / PIN</label>
-                  <input type="password" name="pin" required placeholder="CSSD123" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi</label>
+                  <div class="relative">
+                    <input id="inlinePinInput" type="password" name="pin" required placeholder="Masukkan kata sandi" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 pr-14 text-xs" />
+                    <button id="toggleInlinePinBtn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-emerald-700 hover:underline">Lihat</button>
+                  </div>
                 </div>
                 <button type="submit" class="w-full rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800">Masuk</button>
               </form>
@@ -1403,6 +1406,15 @@
             </div>
           </div>
         `;
+        const togglePin = document.getElementById('toggleInlinePinBtn');
+        const pinInp = document.getElementById('inlinePinInput');
+        if (togglePin && pinInp) {
+          togglePin.addEventListener('click', () => {
+            const isPw = pinInp.type === 'password';
+            pinInp.type = isPw ? 'text' : 'password';
+            togglePin.textContent = isPw ? 'Sembunyi' : 'Lihat';
+          });
+        }
         const ilf = document.getElementById('inlineLoginForm');
         if (ilf) {
           ilf.addEventListener('submit', (e) => {
@@ -1452,29 +1464,43 @@
               Selamat Datang, ${escapeHtml(state.auth.user || 'Petugas CSSD')} 👋
             </div>
             <div class="space-y-4">
-              ${['Zona Penerimaan', 'Zona Rekap', 'Zona Keluar & QR'].map((zoneName) => {
+              ${['ZONA PENERIMAAN', 'ZONA REKAP', 'ZONA KELUAR & QR'].map((zoneName) => {
                 const zMenus = MENUS.filter((m) => m.zone === zoneName);
                 return `
                   <div class="space-y-2">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">${zoneName}</div>
                     <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      ${zMenus.map((m, idx) => `
+                      ${zMenus.map((m) => `
                         <button type="button" data-tile="${m.id}" class="beriman-tile menu-tile ${tileColors[(m.num - 1) % tileColors.length]}">
                           ${m.kind === 'receive' && state.pendingQueue.filter((q) => q.cat === m.cat).length > 0
-                    ? `<span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">${state.pendingQueue.filter((q) => q.cat === m.cat).length}</span>`
-                    : ''}
-                          <div class="text-xs font-bold text-slate-900 pt-1">${escapeHtml(m.group)}</div>
-                          <div class="text-[11px] text-slate-600 line-clamp-2 mt-0.5">${escapeHtml(m.title)}</div>
+                            ? `<span class="absolute right-2.5 top-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10px] font-bold text-white">${state.pendingQueue.filter((q) => q.cat === m.cat).length}</span>`
+                            : ''}
+                          <div class="text-xs font-extrabold tracking-wide text-slate-900">${escapeHtml(m.title)}</div>
                         </button>
                       `).join('')}
                     </div>
                   </div>
                 `;
               }).join('')}
+              <div class="pt-3 border-t border-slate-200/80">
+                <button id="hubLogoutBtn" type="button" class="w-full rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold uppercase tracking-wider text-rose-700 hover:bg-rose-100">
+                  KELUAR / LOG OUT
+                </button>
+              </div>
             </div>
           </div>
         `;
-        document.querySelectorAll('.beriman-tile').forEach((btn) => {
+        const hubLogoutBtn = document.getElementById('hubLogoutBtn');
+        if (hubLogoutBtn) {
+          hubLogoutBtn.addEventListener('click', () => {
+            state.auth = { loggedIn: false, user: '' };
+            menuHubMode = true;
+            saveLocalState();
+            renderAll();
+            showToast('Berhasil keluar.');
+          });
+        }
+                document.querySelectorAll('.beriman-tile').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.activeMenu = btn.dataset.tile;
             menuHubMode = false;
