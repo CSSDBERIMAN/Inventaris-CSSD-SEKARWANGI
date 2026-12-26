@@ -257,6 +257,7 @@
     let rekapCondFilter = 'ALL';
     let historySearch = '';
     let portalActiveCat = 'instrumen';
+    let dedicatedPortalMode = false;
 
     function loadLocalState() {
       try {
@@ -992,6 +993,12 @@
       ];
 
       container.innerHTML = `
+        ${dedicatedPortalMode ? `
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-xs text-teal-900">
+            <div><span class="font-bold">Mode Khusus Penyerah</span> — Langsung isi form penerimaan ${escapeHtml(CAT_LABELS[portalActiveCat])} lalu kirim ke antrean CSSD.</div>
+            <button id="exitPortalModeBtn" type="button" class="rounded-lg border border-teal-300 bg-white px-3 py-1.5 font-semibold text-teal-800 hover:bg-teal-100">Menu CSSD / Login</button>
+          </div>
+        ` : `
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           ${qrCards.map((c) => `
             <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col items-center text-center space-y-3">
@@ -1005,7 +1012,7 @@
               </div>
             </div>
           `).join('')}
-        </div>
+        </div>`}
 
         <form id="portalForm" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -1064,6 +1071,14 @@
         ${state.auth.loggedIn ? renderPendingQueueCard('') : ''}
       `;
 
+      const exitBtn = document.getElementById('exitPortalModeBtn');
+      if (exitBtn) {
+        exitBtn.addEventListener('click', () => {
+          dedicatedPortalMode = false;
+          renderAll();
+          openLoginModal();
+        });
+      }
       container.querySelectorAll('.portal-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => { portalActiveCat = btn.dataset.cat; renderPortalView(); });
       });
@@ -1293,10 +1308,31 @@
       renderRealQrCodes();
     }
 
+    function applyDedicatedPortalChrome() {
+      const sidebar = document.getElementById('sidebar');
+      const mobileHeader = document.querySelector('header');
+      const exportBtn = document.getElementById('exportCsvBtn');
+      const printBtn = document.getElementById('printCurrentBtn');
+      const badge = document.getElementById('viewBadge');
+      if (dedicatedPortalMode) {
+        if (sidebar) sidebar.classList.add('hidden');
+        if (mobileHeader) mobileHeader.classList.add('hidden');
+        if (exportBtn) exportBtn.classList.add('hidden');
+        if (printBtn) printBtn.classList.add('hidden');
+        if (badge) badge.textContent = `Portal Penyerah • ${CAT_LABELS[portalActiveCat] || ''}`;
+      } else {
+        if (sidebar) sidebar.classList.remove('hidden');
+        if (mobileHeader) mobileHeader.classList.remove('hidden');
+        if (exportBtn) exportBtn.classList.remove('hidden');
+        if (printBtn) printBtn.classList.remove('hidden');
+      }
+    }
+
     function renderAll() {
       renderAuthChrome();
       renderSidebar();
       renderView();
+      applyDedicatedPortalChrome();
     }
 
     try {
@@ -1304,6 +1340,7 @@
       if (qp && ['alkes', 'instrumen', 'rumah_tangga'].includes(qp)) {
         portalActiveCat = qp;
         state.activeMenu = 'portal_barcode';
+        dedicatedPortalMode = true;
       }
     } catch (e) {}
 
