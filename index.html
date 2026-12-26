@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -292,6 +293,7 @@
     let rekapSearch = '';
     let rekapCondFilter = 'ALL';
     let historySearch = '';
+    let historyLimit = 10;
     let portalActiveCat = 'instrumen';
     let dedicatedPortalMode = false;
     let menuHubMode = true;
@@ -1222,6 +1224,8 @@
       const filtered = historySearch
         ? list.filter((h) => `${h.id} ${h.fromPerson} ${h.toPerson} ${h.origin} ${h.note}`.toLowerCase().includes(historySearch.toLowerCase()))
         : list;
+      const shown = filtered.slice(0, historyLimit);
+      const sisa = Math.max(0, filtered.length - shown.length);
 
       return `
         <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
@@ -1242,7 +1246,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
-                ${filtered.length ? filtered.map((h) => `
+                ${shown.length ? shown.map((h) => `
                   <tr>
                     <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(h.id)}</td>
                     <td class="px-3 py-2.5 text-slate-600">${escapeHtml(h.date)}</td>
@@ -1255,10 +1259,13 @@
               </tbody>
             </table>
           </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Menampilkan ${shown.length} dari ${filtered.length} riwayat</span>
+            ${sisa > 0 ? `<button id="loadMoreHistoryBtn" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 font-semibold text-emerald-900 hover:bg-emerald-100">Lihat Selanjutnya (${sisa} lagi)</button>` : ''}
+          </div>
         </div>
       `;
     }
-
     function bindHistoryButtons() {
       document.querySelectorAll('.view-proof-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1266,17 +1273,24 @@
           if (tx) openProofModal(tx);
         });
       });
+      const moreBtn = document.getElementById('loadMoreHistoryBtn');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          historyLimit += 10;
+          renderView();
+        });
+      }
       const hInput = document.getElementById('historySearchInput');
       if (hInput) {
         hInput.addEventListener('input', (e) => {
           historySearch = e.target.value;
+          historyLimit = 10;
           renderView();
           const next = document.getElementById('historySearchInput');
           if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
         });
       }
     }
-
     async function openProofModal(tx) {
       tx.printed = true;
       await persistHistoryTx(tx);
@@ -1670,3 +1684,5 @@
     initFirestore();
   </script>
 </body>
+</html>
+```
