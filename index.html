@@ -1062,6 +1062,9 @@
             <label class="block text-[11px] font-medium text-slate-600 mb-1">Keterangan (Opsional)</label>
             <input type="text" name="note" placeholder="Catatan / ruangan / dokter" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
           </div>
+          <button type="button" class="portal-add-inline w-full rounded-lg border border-dashed border-emerald-500 bg-white py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-50">
+            + Tambah Baris Alat
+          </button>
         </div>
       `;
     }
@@ -1153,13 +1156,17 @@
         });
       }
       bindPortalRemove();
-      if (addRowBtn) {
-        addRowBtn.addEventListener('click', () => {
-          const idx = itemsList.querySelectorAll('.portal-item-row').length;
-          itemsList.insertAdjacentHTML('beforeend', portalItemRowHtml(defaultUnit, idx));
-          bindPortalRemove();
+      function bindPortalAddButtons() {
+        document.querySelectorAll('#portalAddRowBtn, .portal-add-inline').forEach((btn) => {
+          btn.onclick = () => {
+            const idx = itemsList.querySelectorAll('.portal-item-row').length;
+            itemsList.insertAdjacentHTML('beforeend', portalItemRowHtml(defaultUnit, idx));
+            bindPortalRemove();
+            bindPortalAddButtons();
+          };
         });
       }
+      bindPortalAddButtons();
 
       container.querySelectorAll('.portal-tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => { portalActiveCat = btn.dataset.cat; renderPortalView(); });
