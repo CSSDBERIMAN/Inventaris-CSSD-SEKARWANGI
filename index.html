@@ -422,12 +422,9 @@
       }
     }
 
-    function showToast(msg) {
+    function showToast(_msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+      if (el) el.classList.add('hidden');
     }
 
     function escapeHtml(str) {
@@ -1457,8 +1454,8 @@
               <p class="text-[11px] font-medium text-emerald-800">BERSIH • STERIL • AMAN</p>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs">
-              <span class="font-medium text-slate-700">● ${escapeHtml(tgl)}</span>
-              <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">${escapeHtml(jam)}</span>
+              <span id="berimanDateText" class="font-medium text-slate-700">● ${escapeHtml(tgl)}</span>
+              <span id="berimanClockText" class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800">${escapeHtml(jam)}</span>
             </div>
             <div class="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800">
               Selamat Datang, ${escapeHtml(state.auth.user || 'Petugas CSSD')} 👋
@@ -1484,7 +1481,7 @@
               }).join('')}
               <div class="pt-3 border-t border-slate-200/80">
                 <button id="hubLogoutBtn" type="button" class="w-full rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-bold uppercase tracking-wider text-rose-700 hover:bg-rose-100">
-                  KELUAR / LOG OUT
+                  LOG OUT
                 </button>
               </div>
             </div>
@@ -1549,12 +1546,12 @@
       const summaryStrip = document.getElementById('summaryStrip');
       const mainHeader = document.querySelector('main > div.no-print');
       const badge = document.getElementById('viewBadge');
-      if (dedicatedPortalMode) {
+      if (dedicatedPortalMode || !state.auth.loggedIn) {
         if (sidebar) sidebar.classList.add('hidden');
         if (mobileHeader) mobileHeader.classList.add('hidden');
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
-        if (badge) badge.textContent = `Portal Penyerah • ${CAT_LABELS[portalActiveCat] || ''}`;
+        if (dedicatedPortalMode && badge) badge.textContent = `Portal Penyerah • ${CAT_LABELS[portalActiveCat] || ''}`;
       } else if (state.auth.loggedIn && menuHubMode) {
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
@@ -1662,6 +1659,13 @@
       renderAll();
     });
     try { history.replaceState({ view: 'hub' }, '', '#hub'); } catch (e) {}
+    setInterval(() => {
+      const now = new Date();
+      const dEl = document.getElementById('berimanDateText');
+      const cEl = document.getElementById('berimanClockText');
+      if (dEl) dEl.textContent = '● ' + now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (cEl) cEl.textContent = now.toTimeString().slice(0, 8) + ' WIB';
+    }, 1000);
     renderAll();
     initFirestore();
   </script>
