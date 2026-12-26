@@ -1016,9 +1016,16 @@
       const printBtn = document.getElementById('printRekapPdfBtn');
       if (printBtn) {
         printBtn.addEventListener('click', () => {
+          const prevLim = historyLimit;
+          historyLimit = 999999;
+          renderView();
           document.body.classList.add('printing-rekap');
           window.print();
-          setTimeout(() => document.body.classList.remove('printing-rekap'), 500);
+          setTimeout(() => {
+            document.body.classList.remove('printing-rekap');
+            historyLimit = prevLim;
+            renderView();
+          }, 500);
         });
       }
 
@@ -1173,7 +1180,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
-                ${refundHistory.length ? refundHistory.map((h) => {
+                ${(() => {
+                  const shownRefund = refundHistory.slice(0, historyLimit);
+                  return shownRefund.length ? shownRefund.map((h) => {
                   const first = (h.items && h.items[0]) || {};
                   const itemNames = (h.items || []).map((it) => escapeHtml(it.name)).join(', ') || '-';
                   const totalQty = (h.items || []).reduce((a, b) => a + Number(b.qty || 0), 0);
@@ -1191,9 +1200,14 @@
                       <td class="no-print px-2.5 py-2 text-right"><button type="button" data-tx="${escapeHtml(h.id)}" class="view-proof-btn rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50">Bukti</button></td>
                     </tr>
                   `;
-                }).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500">Belum ada riwayat refund.</td></tr>`}
+                }).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-500">Belum ada riwayat refund.</td></tr>`;
+                })()}
               </tbody>
             </table>
+          </div>
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Menampilkan ${Math.min(historyLimit, refundHistory.length)} dari ${refundHistory.length} riwayat</span>
+            ${refundHistory.length > historyLimit ? `<button id="loadMoreHistoryBtn" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 font-semibold text-emerald-900 hover:bg-emerald-100">Lihat Selanjutnya (${refundHistory.length - historyLimit} lagi)</button>` : ''}
           </div>
           <div class="rekap-print-sig hidden grid-cols-2 gap-8 pt-8 text-center text-xs text-slate-800">
             <div>
