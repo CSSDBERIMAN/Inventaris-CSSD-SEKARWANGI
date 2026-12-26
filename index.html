@@ -436,7 +436,12 @@
         onSnapshot(collection(db, 'pendingQueue'), (snap) => {
           state.pendingQueue = snap.docs
             .map((d) => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            .sort((a, b) => {
+            const ta = Date.parse(a.createdAt || a.date || 0) || 0;
+            const tb = Date.parse(b.createdAt || b.date || 0) || 0;
+            if (tb !== ta) return tb - ta;
+            return String(b.id || '').localeCompare(String(a.id || ''));
+          });
           saveLocalState();
           renderAll();
         });
@@ -1052,7 +1057,12 @@
       const container = document.getElementById('viewContainer');
       const refundHistory = state.history
         .filter((h) => h.type === 'refund')
-        .sort((a, b) => String(b.id || '').localeCompare(String(a.id || '')) || String(b.date || '').localeCompare(String(a.date || '')));
+        .sort((a, b) => {
+          const ta = Date.parse(a.createdAt || a.date || 0) || 0;
+          const tb = Date.parse(b.createdAt || b.date || 0) || 0;
+          if (tb !== ta) return tb - ta;
+          return String(b.id || '').localeCompare(String(a.id || ''));
+        });
       const brands = ['', 'Medicon', 'Aesculap', 'Astra Surgical', 'Tuttnauer', 'Elma', 'Krisbow', 'Lainnya'];
       const units = ['SET', 'UNIT', 'PCS', 'BOX', 'PACK'];
 
@@ -1068,8 +1078,8 @@
               <input type="text" name="txId" value="${makeTxId('RFD', 'all')}" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" required />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal Keluar</label>
-              <input type="date" name="date" value="${todayStr()}" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" required />
+              <label class="block text-xs font-medium text-slate-700 mb-1">Tanggal &amp; Jam Keluar</label>
+              <input type="datetime-local" name="datetime" value="${(() => { const n = new Date(); const p = (x) => String(x).padStart(2,'0'); return `${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}T${p(n.getHours())}:${p(n.getMinutes())}`; })()}" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" required />
             </div>
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Tujuan / Pihak Penerima *</label>
@@ -1170,7 +1180,7 @@
                   return `
                     <tr>
                       <td class="px-2.5 py-2 font-semibold text-slate-900">${escapeHtml(h.id)}</td>
-                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(h.date)}</td>
+                      <td class="px-2.5 py-2 text-slate-600">${escapeHtml(h.createdAt ? `${h.date} ${new Date(h.createdAt).toTimeString().slice(0,5)}` : h.date)}</td>
                       <td class="px-2.5 py-2 text-slate-700">${escapeHtml(h.fromPerson)} → ${escapeHtml(h.toPerson)}</td>
                       <td class="px-2.5 py-2 font-medium text-slate-900">${itemNames}</td>
                       <td class="px-2.5 py-2 text-slate-600">${escapeHtml(first.merk || '-')}</td>
@@ -1262,11 +1272,15 @@
 
         if (!rows.length) return;
 
+        const dtRaw = String(fd.get('datetime') || '');
+        const createdIso = dtRaw ? new Date(dtRaw).toISOString() : new Date().toISOString();
+        const datePart = dtRaw ? dtRaw.slice(0, 10) : todayStr();
         const tx = {
           id: String(fd.get('txId') || makeTxId('RFD', 'all')).trim(),
           type: 'refund',
           cat: 'instrumen',
-          date: String(fd.get('date') || todayStr()),
+          date: datePart,
+          createdAt: createdIso,
           origin: 'CSSD RSUD Sekarwangi',
           fromPerson: String(fd.get('fromPerson') || state.auth.user || 'Pelaksana CSSD').trim(),
           toPerson: String(fd.get('toPerson') || '').trim(),
