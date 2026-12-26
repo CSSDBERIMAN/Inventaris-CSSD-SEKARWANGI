@@ -338,6 +338,12 @@
       deleteDoc,
       onSnapshot
     } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 
     const FIREBASE_CONFIG = {
       apiKey: 'AIzaSyA4F3dVdRgNycrK-Mcy1I60YK2m_ppAHnE',
@@ -388,6 +394,7 @@
     };
 
     let db = null;
+    let auth = null;
     let cloudOnline = false;
     let state = loadLocalState();
     let rekapSearch = '';
@@ -432,6 +439,15 @@
       try {
         const app = initializeApp(FIREBASE_CONFIG);
         db = getFirestore(app);
+        auth = getAuth(app);
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            state.auth = { loggedIn: true, user: user.email || 'Petugas CSSD' };
+            menuHubMode = true;
+            saveLocalState();
+            renderAll();
+          }
+        });
         await syncFromFirestore(true);
         onSnapshot(collection(db, 'pendingQueue'), (snap) => {
           state.pendingQueue = snap.docs
@@ -1707,8 +1723,8 @@
               </div>
               <form id="inlineLoginForm" class="space-y-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
-                  <input type="text" name="user" required placeholder="Masukkan username" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs" />
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Email Petugas</label>
+                  <input type="text" name="user" required placeholder="nama@email.com" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Kata sandi</label>
@@ -1736,18 +1752,32 @@
         }
         const ilf = document.getElementById('inlineLoginForm');
         if (ilf) {
-          ilf.addEventListener('submit', (e) => {
+          ilf.addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(ilf);
-            if (String(fd.get('pin') || '').trim() !== DEMO_PIN) {
-              showToast('Kode akses salah (awal: CSSD123).');
+            const emailOrUser = String(fd.get('user') || '').trim();
+            const passOrPin = String(fd.get('pin') || '').trim();
+            if (auth && emailOrUser.includes('@')) {
+              try {
+                const cred = await signInWithEmailAndPassword(auth, emailOrUser, passOrPin);
+                state.auth = { loggedIn: true, user: cred.user.email || emailOrUser };
+                menuHubMode = true;
+                saveLocalState();
+                renderAll();
+                return;
+              } catch (err) {
+                showToast('Login Firebase gagal: cek email/password atau tab Users.');
+                return;
+              }
+            }
+            if (passOrPin !== DEMO_PIN) {
+              showToast('Gunakan email akun Firebase atau PIN awal CSSD123.');
               return;
             }
-            state.auth = { loggedIn: true, user: String(fd.get('user') || 'Petugas CSSD').trim() };
-            state.activeMenu = 'terima_instrumen';
+            state.auth = { loggedIn: true, user: emailOrUser || 'Petugas CSSD' };
+            menuHubMode = true;
             saveLocalState();
             renderAll();
-            showToast(`Selamat datang, ${state.auth.user}.`);
           });
         }
         document.getElementById('goPortalBtn').addEventListener('click', () => { state.activeMenu = 'portal_barcode'; saveLocalState(); renderAll(); });
@@ -1811,7 +1841,8 @@
         `;
         const hubLogoutBtn = document.getElementById('hubLogoutBtn');
         if (hubLogoutBtn) {
-          hubLogoutBtn.addEventListener('click', () => {
+          hubLogoutBtn.addEventListener('click', async () => {
+            if (auth) { try { await signOut(auth); } catch (e) {} }
             state.auth = { loggedIn: false, user: '' };
             menuHubMode = true;
             saveLocalState();
