@@ -202,6 +202,45 @@
     </div>
   </div>
 
+  <!-- Edit Parstok Modal -->
+  <div id="editParstokModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Parstok Instrumen • Edit</p>
+          <h3 class="text-base font-bold text-slate-900">Edit Parstok Instrumen</h3>
+        </div>
+        <button id="closeEditParstokBtn" type="button" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50">Tutup</button>
+      </div>
+      <form id="editParstokForm" class="space-y-3 text-xs">
+        <input type="hidden" name="id" />
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Nama Stok *</label>
+          <input type="text" name="stockName" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Nama / Jenis Alat *</label>
+          <input type="text" name="toolName" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Jumlah *</label>
+          <input type="number" name="qty" min="0" required class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div id="deleteParstokConfirmBox" class="hidden rounded-xl border border-rose-200 bg-rose-50/70 p-3 space-y-2">
+          <p class="text-[11px] font-semibold text-rose-800">Ketik <span class="underline">KONFIRMASI</span> lalu tekan Hapus Permanen.</p>
+          <div class="flex gap-2">
+            <input id="deleteParstokConfirmInput" type="text" placeholder="KONFIRMASI" class="flex-1 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs" />
+            <button id="confirmDeleteParstokBtn" type="button" class="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800">Hapus Permanen</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <button id="deleteParstokRowBtn" type="button" class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 font-semibold text-rose-700 hover:bg-rose-100">Hapus Baris</button>
+          <button type="submit" class="rounded-xl bg-emerald-700 px-5 py-2 font-semibold text-white hover:bg-emerald-800">Simpan ke Firestore</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Edit Rekap Row Modal -->
   <div id="editRekapModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
     <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xl space-y-4">
@@ -371,7 +410,8 @@
       { id: 'rekap_instrumen', zone: 'ZONA REKAP', group: 'REKAP', num: 5, title: 'INVENTARIS INSTRUMEN', cat: 'instrumen', kind: 'rekap', protected: true },
       { id: 'rekap_rt', zone: 'ZONA REKAP', group: 'REKAP', num: 6, title: 'INVENTARIS RUMAH TANGGA', cat: 'rumah_tangga', kind: 'rekap', protected: true },
       { id: 'refund_rb', zone: 'ZONA KELUAR & QR', group: 'PENGELUARAN', num: 7, title: 'REFUND BARANG RUSAK', cat: 'all', kind: 'refund', protected: true },
-      { id: 'portal_barcode', zone: 'ZONA KELUAR & QR', group: 'PORTAL QR', num: 8, title: 'BARCODE', cat: 'all', kind: 'portal', protected: false }
+      { id: 'portal_barcode', zone: 'ZONA KELUAR & QR', group: 'PORTAL QR', num: 8, title: 'BARCODE', cat: 'all', kind: 'portal', protected: false },
+      { id: 'parstok_instrumen', zone: 'ZONA KELUAR & QR', group: 'PARSTOK', num: 9, title: 'PARSTOK INSTRUMEN', cat: 'instrumen', kind: 'parstok', protected: true }
     ];
 
     const CAT_LABELS = {
@@ -394,7 +434,11 @@
         { id: 'RK-8', cat: 'rumah_tangga', name: 'Troli Distribusi Stainless', merk: 'Krisbow', qty: 3, unit: 'UNIT', source: 'BANPROP', year: '2022', cond: 'B', note: '', updatedAt: '2026-12-24' }
       ],
       pendingQueue: [],
-      history: []
+      history: [],
+      parstok: [
+        { id: 'PS-1', stockName: 'OK / IBS', toolName: 'BEDAH UMUM', qty: 4 },
+        { id: 'PS-2', stockName: 'IGD', toolName: 'BEDAH MINOR', qty: 2 }
+      ]
     };
 
     let db = null;
@@ -419,7 +463,8 @@
           activeMenu: parsed.activeMenu || 'portal_barcode',
           rekap: Array.isArray(parsed.rekap) ? parsed.rekap : structuredClone(SEED_STATE.rekap),
           pendingQueue: Array.isArray(parsed.pendingQueue) ? parsed.pendingQueue : [],
-          history: Array.isArray(parsed.history) ? parsed.history : []
+          history: Array.isArray(parsed.history) ? parsed.history : [],
+          parstok: Array.isArray(parsed.parstok) ? parsed.parstok : structuredClone(SEED_STATE.parstok)
         };
       } catch (e) {
         return structuredClone(SEED_STATE);
@@ -479,6 +524,11 @@
           saveLocalState();
           renderAll();
         });
+        onSnapshot(collection(db, 'parstok'), (snap) => {
+          state.parstok = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          saveLocalState();
+          renderAll();
+        });
       } catch (e) {
         setCloudPill(false, 'Mode Lokal (Fallback)');
       }
@@ -492,10 +542,11 @@
     async function syncFromFirestore(seedIfEmpty = false) {
       if (!db) return;
       try {
-        const [rekapDocs, pendingDocs, historyDocs] = await Promise.all([
+        const [rekapDocs, pendingDocs, historyDocs, parstokDocs] = await Promise.all([
           readCollection('rekap'),
           readCollection('pendingQueue'),
-          readCollection('history')
+          readCollection('history'),
+          readCollection('parstok')
         ]);
 
         if (seedIfEmpty && rekapDocs.length === 0 && historyDocs.length === 0) {
@@ -507,6 +558,7 @@
 
         state.pendingQueue = pendingDocs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         state.history = historyDocs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        if (parstokDocs.length > 0) state.parstok = parstokDocs;
         saveLocalState();
         setCloudPill(true, 'Firestore Terhubung');
         renderAll();
@@ -534,6 +586,28 @@
         setCloudPill(true, 'Firestore Terhubung');
       } catch (e) {
         setCloudPill(false, 'Gagal Simpan Cloud');
+      }
+    }
+
+    async function persistParstokRow(row) {
+      saveLocalState();
+      if (!db) return;
+      try {
+        await setDoc(doc(db, 'parstok', row.id), row);
+        setCloudPill(true, 'Firestore Terhubung');
+      } catch (e) {
+        setCloudPill(false, 'Gagal Simpan Cloud');
+      }
+    }
+    async function deleteParstokRow(id) {
+      state.parstok = state.parstok.filter((r) => r.id !== id);
+      saveLocalState();
+      if (!db) return;
+      try {
+        await deleteDoc(doc(db, 'parstok', id));
+        setCloudPill(true, 'Firestore Terhubung');
+      } catch (e) {
+        setCloudPill(false, 'Gagal Hapus Cloud');
       }
     }
 
@@ -1330,6 +1404,85 @@
         openProofModal(tx);
       });
     }
+    function renderParstokView() {
+      const container = document.getElementById('viewContainer');
+      const rows = state.parstok || [];
+      container.innerHTML = `
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">Parstok Instrumen</h3>
+            <p class="text-xs text-slate-500">Daftar Nama Stok, Nama / Jenis Alat, dan Jumlah.</p>
+          </div>
+          <form id="addParstokForm" class="grid grid-cols-1 gap-2.5 sm:grid-cols-12 text-xs">
+            <input type="text" name="stockName" required placeholder="Nama Stok (misal: OK / IBS)" class="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2" />
+            <input type="text" name="toolName" required placeholder="Nama / Jenis Alat" class="sm:col-span-5 rounded-xl border border-slate-300 px-3 py-2" />
+            <input type="number" name="qty" min="0" value="1" required placeholder="Jumlah" class="sm:col-span-1 rounded-xl border border-slate-300 px-2 py-2 text-center" />
+            <button type="submit" class="sm:col-span-2 rounded-xl bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800">Tambah</button>
+          </form>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-left font-semibold text-slate-700">
+                <tr>
+                  <th class="px-3 py-2.5">NO</th>
+                  <th class="px-3 py-2.5">Nama Stok</th>
+                  <th class="px-3 py-2.5">Nama / Jenis Alat</th>
+                  <th class="px-3 py-2.5 text-right">Jumlah</th>
+                  <th class="px-3 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${rows.length ? rows.map((r, i) => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="px-3 py-2.5 text-slate-500">${i + 1}</td>
+                    <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(r.stockName)}</td>
+                    <td class="px-3 py-2.5 text-slate-700">${escapeHtml(r.toolName)}</td>
+                    <td class="px-3 py-2.5 text-right font-bold text-slate-900">${Number(r.qty || 0)}</td>
+                    <td class="px-3 py-2.5 text-right">
+                      <button type="button" data-ps-id="${escapeHtml(r.id)}" class="edit-parstok-btn rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">Edit</button>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada data parstok instrumen.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('addParstokForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const row = {
+          id: 'PS-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          stockName: String(fd.get('stockName') || '').trim().toUpperCase(),
+          toolName: String(fd.get('toolName') || '').trim().toUpperCase(),
+          qty: Math.max(0, Number(fd.get('qty') || 0))
+        };
+        state.parstok.push(row);
+        await persistParstokRow(row);
+        e.target.reset();
+        renderAll();
+      });
+
+      container.querySelectorAll('.edit-parstok-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = state.parstok.find((r) => r.id === btn.dataset.psId);
+          if (!row) return;
+          const form = document.getElementById('editParstokForm');
+          form.elements.id.value = row.id;
+          form.elements.stockName.value = row.stockName || '';
+          form.elements.toolName.value = row.toolName || '';
+          form.elements.qty.value = Number(row.qty || 0);
+          const box = document.getElementById('deleteParstokConfirmBox');
+          const inp = document.getElementById('deleteParstokConfirmInput');
+          if (box) box.classList.add('hidden');
+          if (inp) inp.value = '';
+          const modal = document.getElementById('editParstokModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+    }
+
     function renderPortalView() {
       const container = document.getElementById('viewContainer');
       const lockedCat = portalActiveCat;
@@ -1873,7 +2026,8 @@
         }
       }
 
-      if (menu.kind === 'portal') renderPortalView();
+      if (menu.kind === 'parstok') renderParstokView();
+      else if (menu.kind === 'portal') renderPortalView();
       else if (menu.kind === 'receive') renderReceiveView(menu);
       else if (menu.kind === 'rekap') renderRekapView(menu);
       else renderRefundView();
@@ -1903,7 +2057,7 @@
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         if (mobileHeader) mobileHeader.classList.add('hidden');
-      } else if (state.auth.loggedIn && (menu.kind === 'receive' || menu.kind === 'rekap' || menu.kind === 'refund' || menu.kind === 'portal')) {
+      } else if (state.auth.loggedIn && (menu.kind === 'receive' || menu.kind === 'rekap' || menu.kind === 'refund' || menu.kind === 'portal' || menu.kind === 'parstok')) {
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
@@ -1951,6 +2105,42 @@
       m.classList.remove('flex');
     }
     document.getElementById('closeEditRekapBtn').addEventListener('click', closeEditRekapModal);
+    function closeEditParstokModal() {
+      const m = document.getElementById('editParstokModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    document.getElementById('closeEditParstokBtn').addEventListener('click', closeEditParstokModal);
+    document.getElementById('deleteParstokRowBtn').addEventListener('click', () => {
+      const box = document.getElementById('deleteParstokConfirmBox');
+      const inp = document.getElementById('deleteParstokConfirmInput');
+      if (box) box.classList.remove('hidden');
+      if (inp) { inp.value = ''; inp.focus(); }
+    });
+    document.getElementById('confirmDeleteParstokBtn').addEventListener('click', async () => {
+      const inp = document.getElementById('deleteParstokConfirmInput');
+      if (String(inp ? inp.value : '').trim().toUpperCase() !== 'KONFIRMASI') {
+        showToast('Ketik KONFIRMASI terlebih dahulu.');
+        return;
+      }
+      const id = document.getElementById('editParstokForm').elements.id.value;
+      if (!id) return;
+      await deleteParstokRow(id);
+      closeEditParstokModal();
+      renderAll();
+    });
+    document.getElementById('editParstokForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const el = e.target.elements;
+      const row = state.parstok.find((r) => r.id === el.id.value);
+      if (!row) return;
+      row.stockName = String(el.stockName.value || '').trim().toUpperCase();
+      row.toolName = String(el.toolName.value || '').trim().toUpperCase();
+      row.qty = Math.max(0, Number(el.qty.value || 0));
+      await persistParstokRow(row);
+      closeEditParstokModal();
+      renderAll();
+    });
     document.getElementById('deleteRekapRowBtn').addEventListener('click', () => {
       const delBox = document.getElementById('deleteConfirmBox');
       const delInp = document.getElementById('deleteConfirmInput');
