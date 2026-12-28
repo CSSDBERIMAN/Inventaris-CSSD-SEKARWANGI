@@ -449,6 +449,7 @@
     let rekapCondFilter = 'ALL';
     let historySearch = '';
     let historyLimit = 10;
+    let parstokLimit = 10;
     let portalActiveCat = 'instrumen';
     let dedicatedPortalMode = false;
     let menuHubMode = true;
@@ -1407,18 +1408,34 @@
     function renderParstokView() {
       const container = document.getElementById('viewContainer');
       const rows = state.parstok || [];
+      const shown = rows.slice(0, parstokLimit);
+      const sisa = Math.max(0, rows.length - shown.length);
+
       container.innerHTML = `
-        <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
-          <div class="border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-900">Parstok Instrumen</h3>
-            <p class="text-xs text-slate-500">Daftar Nama Stok, Nama / Jenis Alat, dan Jumlah.</p>
+        <div class="print-sheet rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-4">
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Parstok Instrumen</h3>
+              <p class="text-xs text-slate-500">Daftar Nama Stok, Nama / Jenis Alat, dan Jumlah.</p>
+            </div>
+            <button id="printParstokPdfBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800">
+              <i data-lucide="printer" class="h-4 w-4"></i>
+              <span>Cetak / Print PDF</span>
+            </button>
           </div>
-          <form id="addParstokForm" class="grid grid-cols-1 gap-2.5 sm:grid-cols-12 text-xs">
+
+          <div class="hidden print:block border-b border-slate-300 pb-2 text-center">
+            <p class="text-xs font-bold uppercase tracking-wider">RSUD Sekarwangi • Instalasi CSSD</p>
+            <h3 class="text-base font-extrabold">Parstok Instrumen</h3>
+          </div>
+
+          <form id="addParstokForm" class="no-print grid grid-cols-1 gap-2.5 sm:grid-cols-12 text-xs">
             <input type="text" name="stockName" required placeholder="Nama Stok (misal: OK / IBS)" class="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2" />
             <input type="text" name="toolName" required placeholder="Nama / Jenis Alat" class="sm:col-span-5 rounded-xl border border-slate-300 px-3 py-2" />
             <input type="number" name="qty" min="0" value="1" required placeholder="Jumlah" class="sm:col-span-1 rounded-xl border border-slate-300 px-2 py-2 text-center" />
             <button type="submit" class="sm:col-span-2 rounded-xl bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800">Tambah</button>
           </form>
+
           <div class="overflow-x-auto rounded-xl border border-slate-200">
             <table class="min-w-full divide-y divide-slate-200 text-xs">
               <thead class="bg-slate-50 text-left font-semibold text-slate-700">
@@ -1427,17 +1444,17 @@
                   <th class="px-3 py-2.5">Nama Stok</th>
                   <th class="px-3 py-2.5">Nama / Jenis Alat</th>
                   <th class="px-3 py-2.5 text-right">Jumlah</th>
-                  <th class="px-3 py-2.5 text-right">Aksi</th>
+                  <th class="no-print px-3 py-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 bg-white">
-                ${rows.length ? rows.map((r, i) => `
+                ${shown.length ? shown.map((r, i) => `
                   <tr class="hover:bg-slate-50/70">
                     <td class="px-3 py-2.5 text-slate-500">${i + 1}</td>
                     <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(r.stockName)}</td>
                     <td class="px-3 py-2.5 text-slate-700">${escapeHtml(r.toolName)}</td>
                     <td class="px-3 py-2.5 text-right font-bold text-slate-900">${Number(r.qty || 0)}</td>
-                    <td class="px-3 py-2.5 text-right">
+                    <td class="no-print px-3 py-2.5 text-right">
                       <button type="button" data-ps-id="${escapeHtml(r.id)}" class="edit-parstok-btn rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">Edit</button>
                     </td>
                   </tr>
@@ -1445,8 +1462,52 @@
               </tbody>
             </table>
           </div>
+
+          <div class="no-print flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Menampilkan ${shown.length} dari ${rows.length} data</span>
+            ${sisa > 0 ? `<button id="loadMoreParstokBtn" type="button" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 font-semibold text-emerald-900 hover:bg-emerald-100">Lihat Selanjutnya (${sisa} lagi)</button>` : ''}
+          </div>
+
+          <div class="rekap-print-sig hidden grid-cols-2 gap-8 pt-8 text-center text-xs text-slate-800">
+            <div>
+              <p class="font-medium">Yang mengetahui,</p>
+              <p class="font-bold">Kepala Instalasi</p>
+              <div class="h-16"></div>
+              <p class="border-t border-slate-500 pt-1">( ________________________ )</p>
+            </div>
+            <div>
+              <p class="font-medium">&nbsp;</p>
+              <p class="font-bold">Penanggung Jawab</p>
+              <div class="h-16"></div>
+              <p class="border-t border-slate-500 pt-1">( ________________________ )</p>
+            </div>
+          </div>
         </div>
       `;
+
+      const printBtn = document.getElementById('printParstokPdfBtn');
+      if (printBtn) {
+        printBtn.addEventListener('click', () => {
+          const prevLim = parstokLimit;
+          parstokLimit = 999999;
+          renderView();
+          document.body.classList.add('printing-rekap');
+          window.print();
+          setTimeout(() => {
+            document.body.classList.remove('printing-rekap');
+            parstokLimit = prevLim;
+            renderView();
+          }, 500);
+        });
+      }
+
+      const moreBtn = document.getElementById('loadMoreParstokBtn');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          parstokLimit += 10;
+          renderView();
+        });
+      }
 
       document.getElementById('addParstokForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1482,7 +1543,6 @@
         });
       });
     }
-
     function renderPortalView() {
       const container = document.getElementById('viewContainer');
       const lockedCat = portalActiveCat;
