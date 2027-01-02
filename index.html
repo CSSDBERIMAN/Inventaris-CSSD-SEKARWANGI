@@ -636,9 +636,14 @@
       }
     }
 
-    function showToast(_msg) {
+    let toastTimer = null;
+    function showToast(msg) {
       const el = document.getElementById('toast');
-      if (el) el.classList.add('hidden');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
     function escapeHtml(str) {
@@ -755,7 +760,7 @@
 
     function renderSidebar() {
       const nav = document.getElementById('navList');
-      const groups = ['Penerimaan', 'Rekap', 'Pengeluaran', 'Portal Penyerah'];
+      const groups = ['PENERIMAAN', 'REKAP', 'PENGELUARAN', 'PORTAL QR', 'PARSTOK'];
       nav.innerHTML = groups.map((g) => {
         const items = MENUS.filter((m) => m.group === g);
         return `
@@ -2096,9 +2101,10 @@
       bindHistoryButtons();
       lucide.createIcons();
       renderRealQrCodes();
+      return menu;
     }
 
-    function applyDedicatedPortalChrome() {
+    function applyDedicatedPortalChrome(currentMenu) {
       const sidebar = document.getElementById('sidebar');
       const mobileHeader = document.querySelector('header');
       const exportBtn = document.getElementById('exportCsvBtn');
@@ -2117,7 +2123,7 @@
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
         if (mobileHeader) mobileHeader.classList.add('hidden');
-      } else if (state.auth.loggedIn && (menu.kind === 'receive' || menu.kind === 'rekap' || menu.kind === 'refund' || menu.kind === 'portal' || menu.kind === 'parstok')) {
+      } else if (state.auth.loggedIn && currentMenu && (currentMenu.kind === 'receive' || currentMenu.kind === 'rekap' || currentMenu.kind === 'refund' || currentMenu.kind === 'portal' || currentMenu.kind === 'parstok')) {
         if (mainHeader) mainHeader.classList.add('hidden');
         if (summaryStrip) summaryStrip.classList.add('hidden');
         if (sidebar) sidebar.classList.add('hidden');
@@ -2135,8 +2141,8 @@
     function renderAll() {
       renderAuthChrome();
       renderSidebar();
-      renderView();
-      applyDedicatedPortalChrome();
+      const currentMenu = renderView();
+      applyDedicatedPortalChrome(currentMenu);
     }
 
     try {
@@ -2262,8 +2268,11 @@
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      if (String(fd.get('pin') || '').trim() !== DEMO_PIN) {
-        showToast('Kode akses salah (awal: CSSD123).');
+      const pinVal = String(fd.get('pin') || '').trim();
+      const userKey = String(fd.get('user') || '').trim().toLowerCase();
+      const validStaff = Object.prototype.hasOwnProperty.call(STAFF_USERS, userKey) && STAFF_USERS[userKey] === pinVal;
+      if (!validStaff && pinVal !== 'CSSD123') {
+        showToast('Kode akses salah (awal: CSSD123 atau akun petugas).');
         return;
       }
       state.auth = { loggedIn: true, user: String(fd.get('user') || 'Petugas CSSD').trim() };
@@ -2315,3 +2324,4 @@
     initFirestore();
   </script>
 </body>
+</html>
