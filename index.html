@@ -539,6 +539,7 @@
       instrumenSet: [
         {
           id: 'ISET-1',
+          stockName: 'CSSD',
           name: 'SET GV',
           qtySet: 3,
           items: [
@@ -1828,7 +1829,7 @@
       if (!setObj) return;
       activeSetDetailId = setId;
       document.getElementById('setDetailTitle').textContent = `Rincian Isi — ${setObj.name}`;
-      document.getElementById('setDetailMeta').textContent = `Standar isi per 1 set • Jumlah Set aktif: ${Number(setObj.qtySet || 1)} set`;
+      document.getElementById('setDetailMeta').textContent = `Stok: ${setObj.stockName || '-'} • Standar isi per 1 set • Jumlah Set aktif: ${Number(setObj.qtySet || 1)} set`;
       const body = document.getElementById('setDetailBody');
       const items = Array.isArray(setObj.items) ? setObj.items : [];
       body.innerHTML = items.length ? items.map((it, idx) => `
@@ -1891,8 +1892,9 @@
           </div>
 
           <form id="addInstrumenSetForm" class="no-print grid grid-cols-1 gap-2.5 sm:grid-cols-12 text-xs">
-            <input type="text" name="setName" required placeholder="Nama Set (misal: SET GV)" class="sm:col-span-7 rounded-xl border border-slate-300 px-3 py-2" />
-            <input type="number" name="qtySet" min="1" value="1" required placeholder="Jumlah Set" class="sm:col-span-3 rounded-xl border border-slate-300 px-3 py-2 text-center" />
+            <input type="text" name="stockName" required placeholder="Nama Stok (misal: OK / IBS)" class="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2" />
+            <input type="text" name="setName" required placeholder="Nama Set (misal: SET GV)" class="sm:col-span-4 rounded-xl border border-slate-300 px-3 py-2" />
+            <input type="number" name="qtySet" min="1" value="1" required placeholder="Jumlah Set" class="sm:col-span-2 rounded-xl border border-slate-300 px-3 py-2 text-center" />
             <button type="submit" class="sm:col-span-2 rounded-xl bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800">Tambah Set</button>
           </form>
 
@@ -1901,6 +1903,7 @@
               <thead class="bg-slate-50 text-left font-semibold text-slate-700">
                 <tr>
                   <th class="px-3 py-2.5 w-14">NO.</th>
+                  <th class="px-3 py-2.5">NAMA STOK</th>
                   <th class="px-3 py-2.5">NAMA SET</th>
                   <th class="px-3 py-2.5 text-center w-24">JUMLAH SET</th>
                   <th class="px-3 py-2.5 text-center w-24">ITEM ISI</th>
@@ -1911,6 +1914,7 @@
                 ${sets.length ? sets.map((s, idx) => `
                   <tr class="hover:bg-slate-50/70">
                     <td class="px-3 py-2.5 text-slate-500">${idx + 1}</td>
+                    <td class="px-3 py-2.5 font-medium text-slate-700">${escapeHtml(s.stockName || '-')}</td>
                     <td class="px-3 py-2.5 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
                     <td class="px-3 py-2.5 text-center font-bold text-slate-900">${Number(s.qtySet || 1)}</td>
                     <td class="px-3 py-2.5 text-center text-slate-600">${(s.items || []).length}</td>
@@ -1919,7 +1923,7 @@
                       <button type="button" data-set-id="${escapeHtml(s.id)}" class="del-set-btn rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100">Hapus</button>
                     </td>
                   </tr>
-                `).join('') : `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada data instrumen set.</td></tr>`}
+                `).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Belum ada data instrumen set.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1937,6 +1941,7 @@
         const fd = new FormData(e.target);
         const row = {
           id: 'ISET-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          stockName: String(fd.get('stockName') || '').trim().toUpperCase(),
           name: String(fd.get('setName') || '').trim().toUpperCase(),
           qtySet: Math.max(1, Number(fd.get('qtySet') || 1)),
           items: []
